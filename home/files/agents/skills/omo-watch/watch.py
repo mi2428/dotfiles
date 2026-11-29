@@ -633,7 +633,11 @@ def infer_context(
     now: float,
 ) -> tuple[str, float, str]:
     """Decide whether a fired timer should wait for context or recover now."""
-    if ctx.get("goal_achieved"):
+    if (
+        ctx.get("goal_achieved")
+        and target.last_status != "working"
+        and now - target.last_progress >= args.context_grace
+    ):
         return (
             "wait",
             now + args.context_max_wait,
@@ -687,7 +691,9 @@ def gate_action(
     ctx = pane_context(text, now)
     decision, until, reason = infer_context(args, target, mode, ctx, now)
     if decision == "wait":
-        if not ctx.get("goal_achieved"):
+        # Only the achieved-goal wait is free of the deferral budget; every
+        # other wait still exhausts it so a persistent condition recovers.
+        if reason != "goal achieved; leaving the finished session alone":
             target.defers[mode] = target.defers.get(mode, 0) + 1
         target.defer_until = max(now + 1.0, until)
         target.last_context = ctx

@@ -149,7 +149,11 @@ same deferral would otherwise log every 15s and get the notify regex disabled.
 Every trigger mode gets `--context-max-defers` deferrals (default 3) per
 progress episode — a new progress sample resets the counters — and a single
 deferral is capped at `--context-max-wait` (default 1800s). A `Goal achieved`
-footer always defers, because a finished session has nothing to hand off.
+footer defers only while the pane is idle and nothing progressed for
+`--context-grace`: a finished session has nothing to hand off, but the same
+lane often starts the next goal without clearing the footer (observed as
+`Goal achieved (9h 6m)` while a new 0.9.0 run was working), and that stale
+footer must not block recovery.
 
 This is local reasoning over the TUI and session signals, not a model call: a
 watchdog must keep working while the provider path it watches is stalled. The
