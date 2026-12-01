@@ -14,7 +14,7 @@
 
 map_macos_serial_to_host() {
   case "${1:-}" in
-    C3VH95F6P6)
+    C3VH95F6P6|JRG0QHGCTJ)
       printf '%s\n' 'macos'
       return 0
       ;;
