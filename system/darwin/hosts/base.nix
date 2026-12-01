@@ -1,4 +1,11 @@
-{ pkgs, self, userName, ... }: {
+{
+  pkgs,
+  lib,
+  self,
+  userName,
+  ...
+}:
+{
   nixpkgs.config.allowUnfree = true;
 
   ids.gids.nixbld = 350;
@@ -21,7 +28,19 @@
   programs.fish.enable = true;
   programs.zsh.enable = true;
 
-  users.users.${userName}.shell = pkgs.fish;
+  # nix-darwin only manages UserShell for users listed in users.knownUsers, and
+  # that list is not meant for the primary admin account. Set the login shell
+  # explicitly and expose the Nix-managed fish in /etc/shells.
+  environment.shells = [ pkgs.fish ];
+
+  system.activationScripts.postActivation.text = lib.mkAfter ''
+    desired="/run/current-system/sw/bin/fish"
+    current="$(dscl . -read /Users/${userName} UserShell 2>/dev/null | awk '{print $2}')"
+    if [ "$current" != "$desired" ]; then
+      echo "setting login shell for ${userName} to $desired" >&2
+      dscl . -create /Users/${userName} UserShell "$desired"
+    fi
+  '';
 
   # NOTE: Keep nix-darwin's Homebrew module disabled. Managing Homebrew state
   # from the repo-root Brewfile keeps routine brew upgrades independent from a
