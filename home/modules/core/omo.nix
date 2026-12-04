@@ -1,6 +1,13 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, hostName, ... }:
 let
   source = ../../files/config/omo;
+  gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
+  modelsJson = pkgs.writeText "omo-models.json" (
+    lib.replaceStrings
+      [ "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1" ]
+      [ gatewayUrl ]
+      (builtins.readFile (source + /models.json))
+  );
 in
 {
   # mise owns the omo-ai package on both Omarchy and macOS.
@@ -22,13 +29,14 @@ in
     install_omo_file() {
       target=$1
       mode=$2
+      src=$3
       tmp=$(mktemp "$target.XXXXXX")
-      install -m "$mode" ${source}/"$3" "$tmp"
+      install -m "$mode" "$src" "$tmp"
       mv -f "$tmp" "$target"
     }
 
-    install_omo_file "$omo_dir/omo.jsonc" 0600 omo.jsonc
-    install_omo_file "$agent_dir/models.json" 0600 models.json
-    install_omo_file "$agent_dir/settings.json" 0600 settings.json
+    install_omo_file "$omo_dir/omo.jsonc" 0600 ${source}/omo.jsonc
+    install_omo_file "$agent_dir/models.json" 0600 ${modelsJson}
+    install_omo_file "$agent_dir/settings.json" 0600 ${source}/settings.json
   '';
 }

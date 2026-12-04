@@ -41,7 +41,7 @@ tasks:
         runtime_system="$("$repo_root/bootstrap/detect-system.sh")"
 
         case "$(uname -s):$host" in
-          Darwin:macos)
+          Darwin:macos|Darwin:macos-work)
             target="path:${stage_repo}#darwinConfigurations.${host}.system"
             ;;
           Linux:linux|Linux:docker|Linux:omarchy)
@@ -81,7 +81,7 @@ tasks:
         host="$("$repo_root/bootstrap/resolve-host.sh" '{{default "" .HOST}}')"
 
         case "$(uname -s):$host" in
-          Darwin:macos)
+          Darwin:macos|Darwin:macos-work)
             exec "$repo_root/bootstrap/apply-darwin.sh" --host "$host"
             ;;
           Linux:linux|Linux:docker|Linux:omarchy)

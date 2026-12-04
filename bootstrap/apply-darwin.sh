@@ -45,10 +45,13 @@ fi
 
 host="$("$repo_root/bootstrap/resolve-host.sh" "$host")"
 
-if [[ "$host" != "macos" ]]; then
-  printf '%s\n' "bootstrap: unsupported darwin host: $host" >&2
-  exit 1
-fi
+case "$host" in
+  macos|macos-work) ;;
+  *)
+    printf '%s\n' "bootstrap: unsupported darwin host: $host" >&2
+    exit 1
+    ;;
+esac
 
 runtime_user="$(id -un)"
 runtime_home="${HOME:?bootstrap: HOME must be set}"

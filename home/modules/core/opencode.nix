@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  hostName,
   ...
 }:
 let
@@ -67,7 +68,7 @@ let
     package = "@opencode/ai/providers/openai-compatible";
     name = "Sakura";
     settings = {
-      baseURL = "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1";
+      baseURL = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
       timeout = false;
       headerTimeout = false;
       chunkTimeout = false;

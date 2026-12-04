@@ -7,8 +7,8 @@ platform="$(uname -s)"
 
 case "$platform" in
   Darwin)
-    # Treat HOST=macos as "resolve the current Mac" rather than bypassing serial verification.
-    if [[ -z "$requested_host" || "$requested_host" == "macos" ]]; then
+    # Treat a macOS host key as "resolve the current Mac" rather than bypassing serial verification.
+    if [[ -z "$requested_host" || "$requested_host" == "macos" || "$requested_host" == "macos-work" ]]; then
       exec "$repo_root/bootstrap/detect-host.sh"
     fi
 

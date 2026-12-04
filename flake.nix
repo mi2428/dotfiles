@@ -64,28 +64,28 @@
         userName = runtimeUser;
         homeDirectory = runtimeHome "/home";
       };
-    macosConfig = mkDarwin {
+    mkMacosDarwin = hostName: mkDarwin {
       system = "aarch64-darwin";
       darwinModule = ./system/darwin/hosts/macos.nix;
       homeModule = ./home/hosts/macos.nix;
       platformName = "macos";
-      hostName = "macos";
+      inherit hostName;
       userName = runtimeUser;
       homeDirectory = runtimeHome "/Users";
     };
-    macosSystemOnlyConfig = mkDarwin {
+    mkMacosSystemOnly = hostName: mkDarwin {
       system = "aarch64-darwin";
       darwinModule = ./system/darwin/hosts/macos.nix;
       platformName = "macos";
-      hostName = "macos";
+      inherit hostName;
       userName = runtimeUser;
       homeDirectory = runtimeHome "/Users";
     };
-    macosHomeConfig = mkHome {
+    mkMacosHome = hostName: mkHome {
       system = "aarch64-darwin";
       hostModule = ./home/hosts/macos.nix;
       platformName = "macos";
-      hostName = "macos";
+      inherit hostName;
       userName = runtimeUser;
       homeDirectory = runtimeHome "/Users";
     };
@@ -116,11 +116,13 @@
   in
   {
     darwinConfigurations = {
-      "macos" = macosConfig;
+      "macos" = mkMacosDarwin "macos";
+      "macos-work" = mkMacosDarwin "macos-work";
     };
 
     homeConfigurations = {
-      "macos" = macosHomeConfig;
+      "macos" = mkMacosHome "macos";
+      "macos-work" = mkMacosHome "macos-work";
 
       "omarchy" = mkHome {
         system = "aarch64-linux";
@@ -154,7 +156,8 @@
       value = {
         nvim-markdown-preview-deps = mkMarkdownPreviewDeps system;
       } // (if system == "aarch64-darwin" then {
-        macos-system = macosSystemOnlyConfig.config.system.build.toplevel;
+        macos-system = (mkMacosSystemOnly "macos").config.system.build.toplevel;
+        macos-work-system = (mkMacosSystemOnly "macos-work").config.system.build.toplevel;
       } else { });
     }) markdownPreviewSystems);
   };

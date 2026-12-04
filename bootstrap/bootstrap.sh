@@ -71,7 +71,7 @@ runtime_user="$(id -un)"
 runtime_home="${HOME:?bootstrap: HOME must be set}"
 
 case "$(uname -s):$host" in
-  Darwin:macos|Linux:linux|Linux:docker|Linux:omarchy) ;;
+  Darwin:macos|Darwin:macos-work|Linux:linux|Linux:docker|Linux:omarchy) ;;
   Darwin:*)
     printf '%s\n' "bootstrap: unsupported macOS host: $host" >&2
     exit 1
@@ -106,7 +106,7 @@ fi
 
 log "applying Nix activation for host '$host'"
 case "$host" in
-  macos)
+  macos|macos-work)
     DOTFILES_BOOTSTRAP_SKIP_NIX_INSTALL="$skip_nix_install" \
       "$repo_root/bootstrap/apply-darwin.sh" --host "$host"
     ;;

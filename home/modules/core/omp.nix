@@ -1,10 +1,14 @@
-{ config, lib, ... }:
+{ config, lib, hostName, ... }:
 let
   source = ../../files/config/omp;
+  gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
 in
 {
   home.file = {
-    ".omp/agent/models.yml".source = source + /models.yml;
+    ".omp/agent/models.yml".text = lib.replaceStrings
+      [ "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1" ]
+      [ gatewayUrl ]
+      (builtins.readFile (source + /models.yml));
     ".omp/agent/AGENTS.md".source = source + /AGENTS.md;
     ".omp/agent/RULES.md".source = source + /RULES.md;
     ".omp/agent/extensions/dotfiles-bold-status.ts".source = source + /extensions/dotfiles-bold-status.ts;
