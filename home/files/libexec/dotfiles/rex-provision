@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Provision Rex.app's terminal appearance and the Catppuccin Mocha theme.
+
+Rex keeps client appearance in macOS user defaults instead of a config file, so
+Home Manager cannot link it. This script writes the same defaults the Settings
+UI writes, merging the theme into Workspace.customThemes by ID so other custom
+themes survive. It is idempotent and meant to run from Home Manager activation.
+"""
+
+from __future__ import annotations
+
+import json
+import plistlib
+import subprocess
+import sys
+from pathlib import Path
+
+DOMAIN = "com.superlogical.rex"
+DEFAULTS = Path("/usr/bin/defaults")
+
+
+def run_defaults(*args: str) -> None:
+    subprocess.run(
+        [str(DEFAULTS), *args],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+def read_domain() -> dict:
+    proc = subprocess.run(
+        [str(DEFAULTS), "export", DOMAIN, "-"],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return {}
+    try:
+        return plistlib.loads(proc.stdout)
+    except plistlib.InvalidFileException:
+        return {}
+
+
+def write_string(key: str, value: str) -> None:
+    run_defaults("write", DOMAIN, key, "-string", value)
+
+
+def write_bool(key: str, value: bool) -> None:
+    run_defaults("write", DOMAIN, key, "-bool", "true" if value else "false")
+
+
+def write_float(key: str, value: float) -> None:
+    run_defaults("write", DOMAIN, key, "-float", f"{value:g}")
+
+
+def write_int(key: str, value: int) -> None:
+    run_defaults("write", DOMAIN, key, "-int", str(value))
+
+
+def write_data(key: str, value: bytes) -> None:
+    run_defaults("write", DOMAIN, key, "-data", value.hex())
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("usage: rex-provision THEME.json", file=sys.stderr)
+        return 2
+
+    theme_path = Path(sys.argv[1])
+    theme = json.loads(theme_path.read_text(encoding="utf-8"))
+    theme_id = theme["id"]
+
+    domain = read_domain()
+    raw_themes = domain.get("Workspace.customThemes", b"[]")
+    try:
+        themes = json.loads(raw_themes)
+    except (TypeError, json.JSONDecodeError):
+        themes = []
+    themes = [item for item in themes if item.get("id") != theme_id]
+    themes.append(theme)
+    write_data(
+        "Workspace.customThemes",
+        json.dumps(themes, separators=(",", ":")).encode("utf-8"),
+    )
+
+    write_string("Workspace.darkThemeID", theme_id)
+    write_bool("Workspace.darkUsesExtendedThemePalette", False)
+    write_string("Workspace.appearance", "dark")
+
+    # Mirrors Ghostty: font-size 14, Regular face, no synthetic styles,
+    # font-feature -calt,-liga,-dlig, font-thicken, block cursor without blink,
+    # macos-option-as-alt=left, padding 8/8, minimum-contrast 1 (off),
+    # window-colorspace=srgb, and window-padding-color=background.
+    write_string("Workspace.terminalFontName", "Summer Ghost")
+    write_float("Workspace.terminalFontPointSize", 14)
+    write_string("Workspace.terminalFontStyle", "Regular")
+    write_bool("Workspace.terminalAllowsLigatures", False)
+    write_bool("Workspace.terminalUsesBoldFace", True)
+    write_bool("Workspace.terminalUsesItalicFace", True)
+    write_bool("Workspace.terminalSynthesizesMissingStyles", False)
+    write_bool("Workspace.terminalFontSmoothing", True)
+
+    write_string("Workspace.terminalCursorStyle", "block")
+    write_bool("Workspace.terminalCursorStyleForced", False)
+    write_int("Workspace.terminalCursorBlinkIntervalMilliseconds", 0)
+    write_bool("Workspace.terminalCursorBlinkUsesCustomInterval", False)
+
+    write_string("Workspace.terminalOptionKeyBehavior", "leftActsAsAlt")
+    write_float("Workspace.terminalPaddingX", 8)
+    write_float("Workspace.terminalPaddingY", 8)
+    write_string("Workspace.terminalPaddingColor", "background")
+    write_bool("Workspace.tintsPanesWithProgramBackground", False)
+
+    # Ghostty's unfocused-split-opacity=1 keeps inactive splits fully drawn.
+    write_bool("Workspace.fadesInactivePanes", False)
+    write_float("Workspace.inactivePaneContentOpacity", 1)
+    write_float("Workspace.inactivePaneSurfaceOpacity", 1)
+
+    # Ghostty background-opacity=0.92 becomes 8% window transparency. Rex's
+    # blur is a percentage of the system blur, so approximate Ghostty's
+    # background-blur=10 as one third of it. Saturation stays neutral and
+    # brightness stays at its 0% midpoint.
+    write_bool("Workspace.usesAdvancedCustomization", True)
+    write_float("Workspace.windowTransparencyPercent", 8)
+    write_float("Workspace.windowBlurPercent", 33)
+    write_float("Workspace.windowSaturationPercent", 100)
+    write_float("Workspace.windowBrightnessPercent", 0)
+    write_bool("Workspace.usesInactiveWindowStyles", False)
+    # The advanced appearance controls are an experimental feature; expose
+    # them so the provisioned values stay visible and editable in Settings.
+    write_bool("Workspace.experiments.isAdvancedAppearanceEnabled", True)
+    write_bool("rex.developer-mode-enabled", True)
+
+    write_bool("Workspace.terminalImproveTextContrast", False)
+    write_bool("Workspace.terminalUseThemePalette", False)
+    write_bool("Workspace.terminalUsesDisplayP3", False)
+    write_bool("Workspace.terminalSmoothScrolling", True)
+
+    print(f"rex: provisioned {theme['name']} ({theme_id}) and terminal appearance")
+    font_dirs = (
+        Path.home() / "Library/Fonts/SummerGhost",
+        Path.home() / ".local/share/fonts/SummerGhost",
+    )
+    if not any(path.is_dir() for path in font_dirs):
+        print(
+            "rex: Summer Ghost is not installed; run `task fonts.install`",
+            file=sys.stderr,
+        )
+    if subprocess.run(
+        ["/usr/bin/pgrep", "-x", "Rex"],
+        capture_output=True,
+        check=False,
+    ).returncode == 0:
+        print("rex: quit and reopen Rex to apply the provisioned appearance")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

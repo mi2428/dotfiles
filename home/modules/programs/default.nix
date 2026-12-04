@@ -6,6 +6,7 @@
     ./gh.nix
     ./git.nix
     ./nvim.nix
+    ./rex.nix
     ./tmux.nix
     ./zsh.nix
   ];
