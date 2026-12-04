@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Provision Rex.app's terminal appearance and the Catppuccin Mocha theme.
+"""Provision Rex.app's interface, quick terminal shortcut, and theme.
 
-Rex keeps client appearance in macOS user defaults instead of a config file, so
-Home Manager cannot link it. This script writes the same defaults the Settings
-UI writes, merging the theme into Workspace.customThemes by ID so other custom
-themes survive. It is idempotent and meant to run from Home Manager activation.
+Rex keeps client appearance in macOS user defaults and recorded shortcuts in
+Shortcuts/shortcuts.json instead of a config file, so Home Manager cannot link
+either one. This script writes the same values the Settings UI writes, merging
+the theme into Workspace.customThemes and the Quick Terminal binding into the
+settings layer so other custom themes and shortcuts survive. It is idempotent
+and meant to run from Home Manager activation.
 """
 
 from __future__ import annotations
@@ -17,6 +19,12 @@ from pathlib import Path
 
 DOMAIN = "com.superlogical.rex"
 DEFAULTS = Path("/usr/bin/defaults")
+SHORTCUTS = (
+    Path.home()
+    / "Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"
+)
+QUICK_TERMINAL_ACTION = "client.quick_terminal.toggle"
+QUICK_TERMINAL_KEYS = ["shift+cmd+enter"]
 
 
 def run_defaults(*args: str) -> None:
@@ -61,6 +69,42 @@ def write_data(key: str, value: bytes) -> None:
     run_defaults("write", DOMAIN, key, "-data", value.hex())
 
 
+def write_quick_terminal_shortcut() -> None:
+    doc: dict = {
+        "version": 1,
+        "migrations": [],
+        "layer": {"name": "settings", "bindings": []},
+    }
+    if SHORTCUTS.is_file():
+        try:
+            doc = json.loads(SHORTCUTS.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"rex: cannot parse {SHORTCUTS}: {exc}")
+        if not isinstance(doc, dict):
+            raise SystemExit(f"rex: unexpected shortcut store at {SHORTCUTS}")
+
+    layer = doc.setdefault("layer", {})
+    layer.setdefault("name", "settings")
+    bindings = layer.setdefault("bindings", [])
+    bindings[:] = [
+        binding
+        for binding in bindings
+        if binding.get("action") != QUICK_TERMINAL_ACTION
+    ]
+    bindings.append(
+        {
+            "action": QUICK_TERMINAL_ACTION,
+            "keys": list(QUICK_TERMINAL_KEYS),
+            "source": "settings",
+        }
+    )
+
+    SHORTCUTS.parent.mkdir(parents=True, exist_ok=True)
+    temporary = SHORTCUTS.with_name(f"{SHORTCUTS.name}.tmp")
+    temporary.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(SHORTCUTS)
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("usage: rex-provision THEME.json", file=sys.stderr)
@@ -86,6 +130,41 @@ def main() -> int:
     write_string("Workspace.darkThemeID", theme_id)
     write_bool("Workspace.darkUsesExtendedThemePalette", False)
     write_string("Workspace.appearance", "dark")
+
+    # Interface choices recorded in Settings. They are the reference Mac's
+    # as-is state; Ghostty has no equivalent for most of them.
+    write_string("Workspace.appIcon", "dark")
+    write_string("Workspace.appIconVisibility", "dockOnly")
+    write_string("Workspace.interfaceStyle", "useTheme")
+    write_string("Workspace.lightThemeID", "alpine-milk")
+    write_bool("Workspace.usesPaneGlass", False)
+    write_bool("Workspace.prefersSampledPaneRim", False)
+    write_string("Workspace.tabStyle", "horizontal")
+    write_string("Workspace.tabBarEdge", "top")
+    write_string("Workspace.sidebarPosition", "left")
+    write_string("Workspace.tabIconColorMode", "activePanes")
+    write_string("Workspace.tabIconTintMode", "off")
+    write_int("Workspace.tabIconCount", 3)
+    write_string("Workspace.shellIconTheme", "themedAlt")
+    write_bool("Workspace.tabsFillAvailableSpace", True)
+    write_string("Workspace.paneDensity", "compact")
+    write_string("Workspace.animationStyle", "snappy")
+
+    # Quick Terminal replaces Ghostty's global quick terminal. Pin it to the
+    # top at 60% height and full width, with a hidden toolbar, custom styling,
+    # and screen-sharing hiding, as configured on the reference Mac. The
+    # shortcut itself is written to Shortcuts/shortcuts.json below.
+    write_bool("Workspace.experiments.isQuickTerminalEnabled", True)
+    write_string("Workspace.quickTerminalDisplay", "mouse")
+    write_string("Workspace.quickTerminalToolbarBehavior", "hidden")
+    write_bool("Workspace.quickTerminalHidesDuringScreenSharing", True)
+    write_bool("Workspace.quickTerminalHidesOnFocusLoss", True)
+    write_string("Workspace.quickTerminalPin", "top")
+    write_float("Workspace.quickTerminalPinHeightPercent", 60)
+    write_float("Workspace.quickTerminalPinWidthPercent", 100)
+    write_string("Workspace.quickTerminalStyle", "custom")
+    write_string("Workspace.quickTerminalPaneDensity", "compact")
+    write_float("Workspace.quickTerminalTransparencyPercent", 70)
 
     # Mirrors Ghostty: font-size 14, Regular face, no synthetic styles,
     # font-feature -calt,-liga,-dlig, font-thicken, block cursor without blink,
@@ -136,6 +215,8 @@ def main() -> int:
     write_bool("Workspace.terminalUsesDisplayP3", False)
     write_bool("Workspace.terminalSmoothScrolling", True)
 
+    write_quick_terminal_shortcut()
+
     print(f"rex: provisioned {theme['name']} ({theme_id}) and terminal appearance")
     font_dirs = (
         Path.home() / "Library/Fonts/SummerGhost",
@@ -146,12 +227,17 @@ def main() -> int:
             "rex: Summer Ghost is not installed; run `task fonts.install`",
             file=sys.stderr,
         )
-    if subprocess.run(
-        ["/usr/bin/pgrep", "-x", "Rex"],
-        capture_output=True,
-        check=False,
-    ).returncode == 0:
-        print("rex: quit and reopen Rex to apply the provisioned appearance")
+    if (
+        subprocess.run(
+            ["/usr/bin/pgrep", "-x", "Rex"],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    ):
+        print(
+            "rex: quit and reopen Rex to apply the provisioned appearance and shortcut"
+        )
     return 0
 
 
