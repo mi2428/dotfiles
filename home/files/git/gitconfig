@@ -16,6 +16,9 @@
   email      = mi2428782020@gmail.com
   signingkey = E8D3009C6341BDEAF038009685AB6867E2147DDA
 
+[include]
+  path = ~/.gitconfig-work
+
 [credential]
   helper = cache --timeout=86400
 
