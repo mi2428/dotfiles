@@ -42,6 +42,8 @@ from typing import Any, TypedDict, cast
 HOME = os.path.expanduser("~")
 # Resolve herdr-core's CLI from PATH so the skill is not tied to one host's
 # install location; OMO_WATCH_HC pins it explicitly when needed.
+# ~/.local/bin/hc is the herdr 0.9 shim when the host has no real hc (it
+# delegates to a real hc found later in PATH).
 HC = (
     os.environ.get("OMO_WATCH_HC")
     or shutil.which("hc")
@@ -310,7 +312,14 @@ def is_omo(foreground: Foreground) -> bool:
 
 
 def proc_table() -> dict[int, ProcRecord]:
-    """Snapshot ``/proc`` into parent/state/CPU-tick records."""
+    """Snapshot the process table into parent/state/CPU-tick records."""
+    if os.path.isdir("/proc"):
+        return proc_table_linux()
+    return proc_table_ps()
+
+
+def proc_table_linux() -> dict[int, ProcRecord]:
+    """Read ``/proc`` into parent/state/CPU-tick records (Linux)."""
     table: dict[int, ProcRecord] = {}
     for name in os.listdir("/proc"):
         if not name.isdigit():
@@ -336,8 +345,62 @@ def proc_table() -> dict[int, ProcRecord]:
     return table
 
 
+def ps_time_ticks(value: str) -> int:
+    """Convert ``ps -o time`` (``[[D-]HH:]MM:SS[.cc]``) to clock ticks."""
+    days = 0
+    if "-" in value:
+        day_text, value = value.split("-", 1)
+        try:
+            days = int(day_text)
+        except ValueError:
+            days = 0
+    seconds = 0.0
+    try:
+        for part in value.split(":"):
+            seconds = seconds * 60 + float(part)
+    except ValueError:
+        return 0
+    return int((days * 86400 + seconds) * CLK_TCK)
+
+
+def proc_table_ps() -> dict[int, ProcRecord]:
+    """Read the process table with ``ps`` (macOS and other non-``/proc`` hosts)."""
+    try:
+        proc = subprocess.run(
+            ["ps", "-axo", "pid=,ppid=,state=,time="],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    table: dict[int, ProcRecord] = {}
+    for line in proc.stdout.splitlines():
+        fields = line.split(None, 3)
+        if len(fields) < 4:
+            continue
+        try:
+            pid, ppid = int(fields[0]), int(fields[1])
+        except ValueError:
+            continue
+        table[pid] = (ppid, fields[2], ps_time_ticks(fields[3]))
+    return table
+
+
+def pid_alive(pid: int) -> bool:
+    """Report whether a pid exists without requiring ``/proc``."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def tree_of(root: int, table: dict[int, ProcRecord] | None = None) -> list[int]:
-    """Return ``root`` and all of its descendants in ``/proc``."""
+    """Return ``root`` and all of its descendants in the process table."""
     table = table or proc_table()
     children: dict[int, list[int]] = {}
     for pid, record in table.items():
@@ -815,11 +878,9 @@ def kill_tree(root: int) -> list[int]:
         except (ProcessLookupError, PermissionError):
             pass
     deadline = time.time() + 8
-    while time.time() < deadline and any(
-        os.path.exists(f"/proc/{pid}") for pid in pids
-    ):
+    while time.time() < deadline and any(pid_alive(pid) for pid in pids):
         time.sleep(0.2)
-    for pid in [pid for pid in pids if os.path.exists(f"/proc/{pid}")]:
+    for pid in [pid for pid in pids if pid_alive(pid)]:
         try:
             os.kill(pid, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):

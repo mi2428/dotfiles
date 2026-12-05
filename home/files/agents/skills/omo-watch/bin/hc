@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Translate herdr-core's ``hc`` protocol to herdr 0.9's pane API.
+
+The omo-watch skill speaks ``hc`` (ls/get/read/send/keys).  Herdr 0.9 no
+longer ships that CLI, so this shim is installed as ``~/.local/bin/hc`` and
+used only when no real ``hc`` is available.  If a real ``hc`` appears later
+in ``PATH``, the shim delegates to it.
+
+Herdr does not recognize omo as an agent kind.  The shim therefore attributes
+a pane to omo from its foreground argv and derives working/idle from the
+visible footer.  That state is a heuristic, not herdr's own agent state.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+OMO_RE = re.compile(r"(/omo-ai/|omo-ai@).*(senpi/dist/bundle/cli\.js|omo-ai/plugin)")
+WORKING_RE = re.compile(r"(Working\s*\(|esc to interrupt|Thinking)", re.IGNORECASE)
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+
+def herdr(args: list[str], timeout: float = 20) -> str:
+    try:
+        proc = subprocess.run(
+            ["herdr", *args], capture_output=True, text=True, timeout=timeout
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"hc(herdr): {error}", file=sys.stderr)
+        raise SystemExit(1)
+    if proc.returncode != 0:
+        message = (proc.stderr or proc.stdout).strip()
+        print(f"hc(herdr): herdr {' '.join(args)}: {message}", file=sys.stderr)
+        raise SystemExit(proc.returncode)
+    return proc.stdout
+
+
+def result(args: list[str]) -> dict:
+    raw = json.loads(herdr(args))
+    payload = raw.get("result")
+    if not isinstance(payload, dict):
+        raise SystemExit(1)
+    return payload
+
+
+def panes() -> list[dict]:
+    rows = result(["pane", "list"]).get("panes")
+    return [row for row in rows or [] if isinstance(row, dict)]
+
+
+def proc_info(pane_id: str) -> dict:
+    payload = result(["pane", "process-info", "--pane", pane_id])
+    info = payload.get("process_info")
+    return info if isinstance(info, dict) else {}
+
+
+def foreground(info: dict) -> dict:
+    rows = [row for row in info.get("foreground_processes") or [] if isinstance(row, dict)]
+    if not rows:
+        return {}
+
+    def rank(row: dict) -> int:
+        blob = " ".join(row.get("argv") or [])
+        if "senpi/dist/bundle/cli.js" in blob:
+            return 0
+        if "omo-ai/plugin" in blob and "/plugin/runtime/" not in blob:
+            return 1
+        return 2
+
+    # Helper processes (ast-grep MCP and friends) also live under omo-ai/plugin.
+    # The engine's senpi bundle is the process the watcher must own and kill.
+    return sorted(rows, key=rank)[0]
+
+
+def pane_text(pane_id: str, lines: int = 40) -> str:
+    try:
+        text = herdr(["pane", "read", pane_id, "--source", "visible", "--lines", str(lines)])
+    except SystemExit:
+        return ""
+    return ANSI_RE.sub("", text)
+
+
+def record(pane: dict, info: dict | None = None) -> dict:
+    pane_id = str(pane.get("pane_id") or "")
+    info = info if info is not None else proc_info(pane_id)
+    fg = foreground(info)
+    argv = [str(part) for part in fg.get("argv") or []]
+    omo = bool(OMO_RE.search(" ".join(argv)))
+    state = "unknown"
+    if omo:
+        state = "working" if WORKING_RE.search(pane_text(pane_id)) else "idle"
+    cwd = fg.get("cwd") or pane.get("foreground_cwd") or pane.get("cwd") or ""
+    return {
+        "address": pane_id,
+        "agent": "omo" if omo else None,
+        "cwd": cwd,
+        "foreground": {
+            "argv": argv,
+            "cwd": cwd,
+            "name": fg.get("name") or os.path.basename(argv[0]) if argv else "",
+            "pid": fg.get("pid"),
+        },
+        "labels": {"herdr.space": pane.get("workspace_id") or ""},
+        "name": pane.get("label") or pane.get("terminal_title_stripped") or pane_id,
+        "status": {"app": "omo" if omo else "unknown", "state": state},
+        "state": "live",
+        "where": f"{pane.get('workspace_id') or '?'} / {pane.get('tab_id') or '?'}",
+    }
+
+
+def find_real_hc() -> str | None:
+    """Return a real ``hc`` from PATH, skipping this shim."""
+    me = os.path.realpath(__file__)
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        candidate = os.path.join(directory, "hc")
+        real = os.path.realpath(candidate)
+        if real == me:
+            continue
+        if os.path.isfile(real) and os.access(real, os.X_OK):
+            return real
+    return None
+
+
+def delegate() -> None:
+    pinned = os.environ.get("OMO_WATCH_HC")
+    real = pinned if pinned else find_real_hc()
+    if not real:
+        return
+    if os.path.realpath(real) == os.path.realpath(__file__):
+        return
+    os.execv(real, [real, *sys.argv[1:]])
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print("usage: hc ls|get|read|send|keys ...", file=sys.stderr)
+        return 2
+    verb, args = argv[0], [arg for arg in argv[1:] if arg != "--json"]
+    if verb == "ls":
+        print(json.dumps({"terminals": [record(pane) for pane in panes()]}))
+        return 0
+    if verb == "get":
+        if not args:
+            return 2
+        address = args[0]
+        for pane in panes():
+            if pane.get("pane_id") == address:
+                print(json.dumps(record(pane)))
+                return 0
+        print(f"hc(herdr): unknown terminal {address}", file=sys.stderr)
+        return 1
+    if verb == "read":
+        if not args:
+            return 2
+        address, rest = args[0], args[1:]
+        lines = "120"
+        if "--lines" in rest:
+            index = rest.index("--lines")
+            if index + 1 < len(rest):
+                lines = rest[index + 1]
+        print(herdr(["pane", "read", address, "--source", "recent", "--lines", lines]), end="")
+        return 0
+    if verb == "send":
+        if len(args) < 2:
+            return 2
+        address, text = args[0], " ".join(args[1:])
+        herdr(["pane", "send-text", address, text])
+        time.sleep(0.15)
+        herdr(["pane", "send-keys", address, "enter"])
+        return 0
+    if verb == "keys":
+        if len(args) < 2:
+            return 2
+        herdr(["pane", "send-keys", args[0], *args[1:]])
+        return 0
+    print(f"hc(herdr): unsupported verb {verb}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    delegate()
+    raise SystemExit(main(sys.argv[1:]))

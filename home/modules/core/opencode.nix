@@ -452,6 +452,7 @@ in
       ".agents/skills/pr-review" = mkLink ../../files/agents/skills/pr-review;
       ".agents/skills/repo-qa" = mkLink ../../files/agents/skills/repo-qa;
       ".agents/skills/omo-watch" = mkLink omoWatchSkill;
+      ".local/bin/hc" = mkLink ../../files/agents/skills/omo-watch/bin/hc;
       ".agents/commands/showme.md" = mkLink ../../files/config/opencode/commands/showme.md;
       ".claude/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
     };

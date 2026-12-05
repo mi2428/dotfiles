@@ -84,6 +84,37 @@ more than one; a same-project pair is still ambiguous when files run out, so
 give each pane a stable `hc run --name` (or use different projects) if you need
 the handoff to name the exact predecessor session.
 
+## Backends: herdr-core `hc` vs the herdr 0.9 shim
+
+The watcher speaks the `hc` protocol. It resolves the CLI as `OMO_WATCH_HC`,
+then `hc` on `PATH`, then `~/.local/bin/hc`. On hosts without herdr-core that
+last path is the bundled shim (`bin/hc` in this skill), which translates:
+
+| hc | herdr 0.9 |
+|---|---|
+| `hc ls` | `herdr pane list` + `pane process-info` |
+| `hc get` | the same record |
+| `hc read` | `herdr pane read` |
+| `hc send` | `herdr pane send-text` + `send-keys enter` |
+| `hc keys` | `herdr pane send-keys` |
+
+The shim delegates to a real `hc` found later in `PATH`, so it is safe on a
+host that has both. herdr 0.9 does not list omo as an agent kind, so the shim
+attributes a pane to omo from the foreground argv (`omo-ai` plus
+`senpi/dist/bundle/cli.js`) and derives `working`/`idle` from the visible
+footer (`Working (` / `esc to interrupt`). Treat stall decisions on herdr 0.9
+hosts as heuristic. The shim prefers the `senpi/dist/bundle/cli.js` process
+over plugin helper processes such as the ast-grep MCP, so recovery kills the
+engine rather than a helper. On macOS there is no `/proc`; the watcher falls
+back to `ps -axo` for the process tree and `kill(pid, 0)` for liveness.
+
+Smoke-test the shim without killing anything:
+
+```bash
+~/.local/bin/hc ls --json | jq '.terminals[] | {address,status}'
+python3 ~/.agents/skills/omo-watch/watch.py --once --dry-run
+```
+
 ## Field shapes (do not rediscover)
 
 `hc ls --json` and `hc get <addr> --json` do not share a shape, and getting
