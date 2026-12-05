@@ -40,8 +40,9 @@ not a prerequisite.
   stores. If a reference can only be resolved through a secret, record it as
   `blocked` rather than guessing.
 - Do not put presentation into the DAG. The graph ends with a verified report;
-  the main session decides whether to show it with `showme`, an inline page, or
-  plain text.
+  the main session decides how to present it: `showme` (terminal ASCII by
+  default), an HTML page only when the user explicitly asked for one, or plain
+  text.
 
 ## Start
 
@@ -227,9 +228,10 @@ FAIL.
 ## Presentation
 
 After verification, return the report path and the key findings. The main
-session may then use `showme`, an inline HTML page, or plain text. Presentation
-is not a DAG node: a child worker has no conversation pane, and `showme`
-depends on the parent terminal's pane context.
+session may then use `showme`, plain text, or an inline HTML page only when the
+user explicitly asked for one. Presentation is not a DAG node: a child worker
+has no conversation pane, and `showme` depends on the parent terminal's pane
+context.
 
 ## Failure modes
 
