@@ -5,7 +5,10 @@ in {
   options.dotfiles.platform = {
     fish.extraFiles = mkOption {
       type = types.listOf types.str;
-      default = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ "conf.d/22_aliases.fish" ];
+      default = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+        "conf.d/22_aliases.fish"
+        "conf.d/24_omo_light.fish"
+      ];
       description = "Additional Fish config files enabled for the current host.";
     };
 
