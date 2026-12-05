@@ -336,6 +336,7 @@ let
   obsidianExportPlugin = ../../files/config/opencode/plugins/obsidian-export.js;
   obsidianExportSkill = ../../files/agents/skills/obsidian-export;
   showmeSkill = ../../files/agents/skills/showme;
+  xrefTraceSkill = ../../files/agents/skills/xref-trace;
   omoWatchSkill = ../../files/agents/skills/omo-watch;
   slimOpenCodePluginConfig = ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc;
   ensureOpenCodeServices = ../../../scripts/ensure-opencode-services.sh;
@@ -449,6 +450,7 @@ in
       ".agents/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
       ".agents/skills/obsidian-export" = mkLink obsidianExportSkill;
       ".agents/skills/showme" = mkLink showmeSkill;
+      ".agents/skills/xref-trace" = mkLink xrefTraceSkill;
       ".agents/skills/pr-review" = mkLink ../../files/agents/skills/pr-review;
       ".agents/skills/repo-qa" = mkLink ../../files/agents/skills/repo-qa;
       ".agents/skills/omo-watch" = mkLink omoWatchSkill;

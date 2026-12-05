@@ -1,0 +1,72 @@
+{
+  "name": "example",
+  "include": [],
+  "exclude": [
+    ".git/**",
+    ".omo/**",
+    "node_modules/**",
+    "vendor/**",
+    "dist/**",
+    "build/**",
+    "target/**",
+    ".terraform/**",
+    ".venv/**",
+    "coverage/**"
+  ],
+  "includeDocs": false,
+  "adapters": [
+    "gitmodules",
+    "flake-lock",
+    "package-json",
+    "go-mod",
+    "terraform",
+    "dockerfile",
+    "helm",
+    "docs-urls"
+  ],
+  "expand": [
+    "git-repo",
+    "go-module",
+    "terraform-module",
+    "helm-chart"
+  ],
+  "terminal": [
+    "terraform-provider",
+    "npm-package",
+    "container-image",
+    "archive",
+    "url",
+    "path"
+  ],
+  "maxDepth": 2,
+  "maxReferences": 200,
+  "maxNodesPerWave": 16,
+  "categories": {
+    "analysis": "unspecified-low",
+    "synthesis": "architect",
+    "verification": "deep-high"
+  },
+  "lenses": [
+    "ownership",
+    "entrypoints",
+    "runtime",
+    "deployment",
+    "data",
+    "trust-boundaries",
+    "failure-domains",
+    "version-skew"
+  ],
+  "output": {
+    "title": "Cross-reference trace",
+    "sections": [
+      "Scope",
+      "Reference graph",
+      "Runtime and deployment",
+      "Control and data flows",
+      "Trust boundaries and identity",
+      "Failure domains and version skew",
+      "Terminal, blocked, and unresolved references",
+      "Unknowns and coverage limits"
+    ]
+  }
+}
