@@ -39,6 +39,9 @@ title:
   icons: boring
 composer:
   shape: dotfiles-bold-status
+spelling:
+  typoDetection: false
+  autocomplete: off
 tui:
   colorfulMarkdown: true
 startup:
