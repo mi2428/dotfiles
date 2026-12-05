@@ -195,17 +195,16 @@ def main() -> int:
     write_float("Workspace.inactivePaneContentOpacity", 1)
     write_float("Workspace.inactivePaneSurfaceOpacity", 1)
 
-    # Ghostty background-opacity=0.92 leaves 8% of the desktop visible. Rex's
-    # advanced appearance sliders are perceptual, not direct percentages:
-    # 47% measures as the same 8% see-through over a solid backdrop, and 100%
-    # matches the edge blur of Ghostty's background-blur=10. Saturation stays
-    # neutral and brightness stays at its 0% midpoint.
+    # Advanced appearance values as configured in Settings on this Mac:
+    # transparency 40%, blur 0%, saturation 200%, brightness -50%.
     write_bool("Workspace.usesAdvancedCustomization", True)
-    write_float("Workspace.windowTransparencyPercent", 47)
-    write_float("Workspace.windowBlurPercent", 100)
-    write_float("Workspace.windowSaturationPercent", 100)
-    write_float("Workspace.windowBrightnessPercent", 0)
-    write_bool("Workspace.usesInactiveWindowStyles", False)
+    write_float("Workspace.windowTransparencyPercent", 40)
+    write_float("Workspace.windowBlurPercent", 0)
+    write_float("Workspace.windowSaturationPercent", 200)
+    write_float("Workspace.windowBrightnessPercent", -50)
+    write_bool("Workspace.usesInactiveWindowStyles", True)
+    write_bool("Workspace.showsSpecularHighlights", True)
+    write_bool("Workspace.experiments.reflectsHighlightedEdges", False)
     # The advanced appearance controls are an experimental feature; expose
     # them so the provisioned values stay visible and editable in Settings.
     write_bool("Workspace.experiments.isAdvancedAppearanceEnabled", True)
