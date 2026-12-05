@@ -55,9 +55,11 @@ dark_name = "catppuccin"
 
 [theme.custom]
 panel_bg = "reset"
-accent = "#cba6f7"
 # Let Ghostty apply its configured opacity; keep only row highlights opaque.
 sidebar_bg = "reset"
+
+[theme.custom.dark]
+accent = "#cba6f7"
 active_row_bg = "#313244"
 selection_bg = "#45475a"
 surface0 = "#45475a"
@@ -65,6 +67,16 @@ surface_dim = "#313244"
 subtext0 = "#bac2de"
 text = "#bac2de"
 mauve = "#cba6f7"
+
+[theme.custom.light]
+accent = "#8839ef"
+active_row_bg = "#ccd0da"
+selection_bg = "#bcc0cc"
+surface0 = "#ccd0da"
+surface_dim = "#e6e9ef"
+subtext0 = "#6c6f85"
+text = "#4c4f69"
+mauve = "#8839ef"
 
 [ui]
 window_title = "herdr: {hostname}: {workspace}"

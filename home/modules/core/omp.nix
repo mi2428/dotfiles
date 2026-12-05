@@ -14,6 +14,8 @@ in
     ".omp/agent/extensions/dotfiles-bold-status.ts".source = source + /extensions/dotfiles-bold-status.ts;
     ".omp/agent/themes/catppuccin-mocha-mauve.json".source =
       source + /themes/catppuccin-mocha-mauve.json;
+    ".omp/agent/themes/catppuccin-latte-mauve.json".source =
+      source + /themes/catppuccin-latte-mauve.json;
   };
 
   # OMP locks and atomically rewrites config.yml. Keep it writable, not a store link.

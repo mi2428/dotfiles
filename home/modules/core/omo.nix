@@ -17,6 +17,8 @@ in
   home.file.".omo/agent/AGENTS.md".source = source + /AGENTS.md;
   home.file.".omo/agent/themes/catppuccin-mocha.json".source =
     source + /themes/catppuccin-mocha.json;
+  home.file.".omo/agent/themes/catppuccin-latte.json".source =
+    source + /themes/catppuccin-latte.json;
 
   # OmO rewrites settings.json and models.json (model discovery, /model), and
   # the migration engine can touch omo.jsonc. Keep them writable and atomically

@@ -314,8 +314,15 @@ assert(
 	"title accent missing"
 )
 assert(has_chunk(chunks, " · ", "HerdrSeparator"), "separator accent missing")
-assert(vim.api.nvim_get_hl(0, { name = "HerdrWorkspace" }).fg == 0x94e2d5, "workspace must use Mocha teal")
-assert(vim.api.nvim_get_hl(0, { name = "HerdrBranch" }).fg == 0xfab387, "branch must use Mocha peach")
+local palette = require("config.catppuccin").palette()
+assert(
+	vim.api.nvim_get_hl(0, { name = "HerdrWorkspace" }).fg == tonumber(palette.teal:sub(2), 16),
+	"workspace must use the active palette teal"
+)
+assert(
+	vim.api.nvim_get_hl(0, { name = "HerdrBranch" }).fg == tonumber(palette.peach:sub(2), 16),
+	"branch must use the active palette peach"
+)
 assert(vim.tbl_contains(snacks_opts_calls[1].snacks.layout.hidden, "preview"), "details preview must stay hidden")
 assert(snacks_opts_calls[1].snacks.preview == nil, "details preview must be removed")
 

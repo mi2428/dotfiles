@@ -608,7 +608,14 @@ end
 
 function __dotfiles_render_ai_markdown
     if isatty stdout; and command -sq glow
-        set -l style "$HOME/.config/glow/styles/catppuccin-mocha.json"
+        set -l style "$DOTFILES_GLOW_STYLE"
+        if not test -f "$style"
+            set -l config_home "$HOME/.config"
+            if set -q XDG_CONFIG_HOME
+                set config_home "$XDG_CONFIG_HOME"
+            end
+            set style "$config_home/glow/styles/catppuccin-mocha.json"
+        end
         if test -f "$style"
             command glow --style "$style" -
         else

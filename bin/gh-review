@@ -21,9 +21,13 @@ source "$helper_file"; or begin
     exit 1
 end
 
-set -l glow_style_path "$HOME/.config/glow/styles/catppuccin-mocha.json"
-if set -q XDG_CONFIG_HOME
-    set glow_style_path "$XDG_CONFIG_HOME/glow/styles/catppuccin-mocha.json"
+set -l glow_style_path "$DOTFILES_GLOW_STYLE"
+if not test -f "$glow_style_path"
+    set -l config_home "$HOME/.config"
+    if set -q XDG_CONFIG_HOME
+        set config_home "$XDG_CONFIG_HOME"
+    end
+    set glow_style_path "$config_home/glow/styles/catppuccin-mocha.json"
 end
 
 function die

@@ -81,6 +81,9 @@ in
     "bat" = mkLink ../../files/config/bat;
     "btop" = mkLink ../../files/config/btop;
     "e1s/config.yml" = mkLink ../../files/config/e1s/config.yml;
+    "e1s/config-latte.yml" = mkLink ../../files/config/e1s/config-latte.yml;
+    "e1s/config-frappe.yml" = mkLink ../../files/config/e1s/config-frappe.yml;
+    "e1s/config-macchiato.yml" = mkLink ../../files/config/e1s/config-macchiato.yml;
     "eza" = mkLink ../../files/config/eza;
     # Fcitx5 rewrites classicui.conf in place, so keep the link writable.
     "fcitx5/conf/classicui.conf" = {

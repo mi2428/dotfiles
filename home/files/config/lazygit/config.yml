@@ -26,7 +26,7 @@ gui:
 git:
   diffRenderers:
     - name: delta
-      command: 'delta --features=catppuccin-mocha --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}" --side-by-side'
+      command: 'delta --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}" --side-by-side'
     - type: rawGit
   autoForwardBranches: onlyMainBranches
 

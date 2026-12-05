@@ -119,14 +119,12 @@ function __dotfiles_git_ui_delta_lazygit
     end
 
     set -l paging never
-    set -l added_label (printf '\033[1;38;2;166;227;161mA\033[0m')
-    set -l copied_label (printf '\033[1;38;2;148;226;213mC\033[0m')
-    set -l modified_label (printf '\033[1;38;2;249;226;175mM\033[0m')
-    set -l removed_label (printf '\033[1;38;2;243;139;168mD\033[0m')
-    set -l renamed_label (printf '\033[1;38;2;137;180;250mR\033[0m')
+    set -l added_label (printf '\033[1;38;2;%smA\033[0m' $CTP_GREEN_RGB)
+    set -l copied_label (printf '\033[1;38;2;%smC\033[0m' $CTP_TEAL_RGB)
+    set -l modified_label (printf '\033[1;38;2;%smM\033[0m' $CTP_YELLOW_RGB)
+    set -l removed_label (printf '\033[1;38;2;%smD\033[0m' $CTP_RED_RGB)
+    set -l renamed_label (printf '\033[1;38;2;%smR\033[0m' $CTP_BLUE_RGB)
     set -l delta_args \
-        --features=catppuccin-mocha \
-        --dark \
         --true-color=always \
         "--file-added-label=$added_label" \
         "--file-copied-label=$copied_label" \

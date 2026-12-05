@@ -34,7 +34,10 @@ else
 fi
 
 [ -s "$result" ] || { printf '%s\n' 'en: Codex returned no output' >&2; exit 1; }
-style="$HOME/.config/glow/styles/catppuccin-mocha.json"
+style="${DOTFILES_GLOW_STYLE:-${XDG_CONFIG_HOME:-$HOME/.config}/glow/styles/catppuccin-mocha.json}"
+if [ ! -f "$style" ]; then
+    style="${XDG_CONFIG_HOME:-$HOME/.config}/glow/styles/catppuccin-mocha.json"
+fi
 if [ -t 1 ] && command -v glow >/dev/null 2>&1; then
     if [ -f "$style" ]; then
         glow --style "$style" "$result"

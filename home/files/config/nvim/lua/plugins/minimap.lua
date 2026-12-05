@@ -1,4 +1,4 @@
-local colors = require("config.catppuccin").palette("mocha")
+local colors = require("config.catppuccin").palette()
 local mirror_integration_namespace = vim.api.nvim_create_namespace("dotfiles-mini-map-mirror-integrations")
 local mirror_scroll_line_namespace = vim.api.nvim_create_namespace("dotfiles-mini-map-mirror-scroll-line")
 local mirror_scroll_view_namespace = vim.api.nvim_create_namespace("dotfiles-mini-map-mirror-scroll-view")

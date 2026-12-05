@@ -19,7 +19,7 @@ retry:
     judge: []
 theme:
   dark: catppuccin-mocha-mauve
-  light: catppuccin-mocha-mauve
+  light: catppuccin-latte-mauve
 symbolPreset: nerd
 statusLine:
   preset: custom

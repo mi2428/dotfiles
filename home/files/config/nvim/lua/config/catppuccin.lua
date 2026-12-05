@@ -1,10 +1,10 @@
 local M = {}
 
--- Catppuccin flavour selection. Uncomment exactly one line.
--- M.flavour = "latte"
--- M.flavour = "frappe"
--- M.flavour = "macchiato"
-M.flavour = "mocha"
+-- The fish theme bootstrap exports the flavour detected from the terminal
+-- background. Launches outside fish keep the dark default.
+local flavour = vim.env.DOTFILES_CATPPUCCIN_FLAVOUR
+M.flavour = (flavour == "latte" or flavour == "frappe"
+	or flavour == "macchiato" or flavour == "mocha") and flavour or "mocha"
 
 M.palettes = {
 	latte = {

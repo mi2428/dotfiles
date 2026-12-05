@@ -8,32 +8,22 @@ local agent_names = {
 
 local worker_token = "agent_layout_worker"
 
-local catppuccin_mocha = {
-	red = "#f38ba8",
-	peach = "#fab387",
-	yellow = "#f9e2af",
-	green = "#a6e3a1",
-	teal = "#94e2d5",
-	blue = "#89b4fa",
-	lavender = "#b4befe",
-	mauve = "#cba6f7",
-	overlay1 = "#7f849c",
-	overlay0 = "#6c7086",
-}
+-- Follow the active Catppuccin flavour instead of pinning Mocha.
+local colors = require("config.catppuccin").palette()
 
 local function setup_highlights()
 	local highlights = {
-		HerdrMarker = { fg = catppuccin_mocha.mauve, bold = true },
-		HerdrAgent = { fg = catppuccin_mocha.blue, bold = true },
-		HerdrStatus = { fg = catppuccin_mocha.overlay1 },
-		HerdrStatusIdle = { fg = catppuccin_mocha.green },
-		HerdrStatusWorking = { fg = catppuccin_mocha.yellow },
-		HerdrStatusDone = { fg = catppuccin_mocha.blue },
-		HerdrStatusBlocked = { fg = catppuccin_mocha.red },
-		HerdrWorkspace = { fg = catppuccin_mocha.teal },
-		HerdrBranch = { fg = catppuccin_mocha.peach },
-		HerdrTitle = { fg = catppuccin_mocha.lavender },
-		HerdrSeparator = { fg = catppuccin_mocha.overlay0 },
+		HerdrMarker = { fg = colors.mauve, bold = true },
+		HerdrAgent = { fg = colors.blue, bold = true },
+		HerdrStatus = { fg = colors.overlay1 },
+		HerdrStatusIdle = { fg = colors.green },
+		HerdrStatusWorking = { fg = colors.yellow },
+		HerdrStatusDone = { fg = colors.blue },
+		HerdrStatusBlocked = { fg = colors.red },
+		HerdrWorkspace = { fg = colors.teal },
+		HerdrBranch = { fg = colors.peach },
+		HerdrTitle = { fg = colors.lavender },
+		HerdrSeparator = { fg = colors.overlay0 },
 	}
 	for group, opts in pairs(highlights) do
 		vim.api.nvim_set_hl(0, group, opts)

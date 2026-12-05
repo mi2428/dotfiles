@@ -618,6 +618,121 @@ function man
         /usr/bin/man $argv
 end
 
+if command -sq btop
+    function btop --wraps btop
+        set -l config_root "$HOME/.config"
+        if set -q XDG_CONFIG_HOME
+            set config_root "$XDG_CONFIG_HOME"
+        end
+        set -l base "$config_root/btop/btop.conf"
+        if not test -f "$base"
+            command btop $argv
+            return $status
+        end
+
+        set -l cache_root "$HOME/.cache/dotfiles"
+        if set -q XDG_CACHE_HOME
+            set cache_root "$XDG_CACHE_HOME/dotfiles"
+        end
+        set -l source (path resolve "$base")
+        set -l key (string replace -a / _ -- (path dirname "$source"))
+        set -l config "$cache_root/btop-$DOTFILES_CATPPUCCIN_FLAVOUR-$key.conf"
+        if not test -f "$config"; or test "$source" -nt "$config"
+            command mkdir -p "$cache_root"
+            set -l tmp "$config.tmp.$fish_pid"
+            if command sed -E "s/^color_theme = .*/color_theme = \"catppuccin_$DOTFILES_CATPPUCCIN_FLAVOUR\"/" "$base" > "$tmp"
+                command mv "$tmp" "$config"
+            else
+                command rm -f "$tmp"
+                set config "$base"
+            end
+        end
+        command btop -c "$config" $argv
+    end
+end
+
+if command -sq leaf
+    function leaf --wraps leaf
+        if contains -- --theme $argv
+            command leaf $argv
+        else
+            command leaf --theme "catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR" $argv
+        end
+    end
+end
+
+if command -sq tuicr
+    function tuicr --wraps tuicr
+        if contains -- --theme $argv
+            command tuicr $argv
+        else
+            command tuicr --theme "catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR" $argv
+        end
+    end
+end
+
+if command -sq e1s
+    function e1s --wraps e1s
+        set -l config "$HOME/.config/e1s/config.yml"
+        set -l themed "$HOME/.config/e1s/config-$DOTFILES_CATPPUCCIN_FLAVOUR.yml"
+        if test -f "$themed"
+            set config "$themed"
+        end
+        if contains -- --config-file $argv; or contains -- -c $argv
+            command e1s $argv
+        else
+            command e1s --config-file "$config" $argv
+        end
+    end
+end
+
+if command -sq hunk
+    function hunk --wraps hunk
+        if test (count $argv) -eq 0
+            command hunk $argv
+            return $status
+        end
+        if not contains -- $argv[1] open diff show patch pager
+            command hunk $argv
+            return $status
+        end
+        if contains -- --theme $argv; or contains -- --help $argv; or contains -- --version $argv
+            command hunk $argv
+            return $status
+        end
+        command hunk $argv[1] --theme "catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR" $argv[2..-1]
+    end
+end
+
+if command -sq broot
+    function broot --wraps broot
+        set -l base "$HOME/.config/broot/conf.hjson"
+        set -l theme "$HOME/.config/broot/catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR-mauve.hjson"
+        if not test -f "$base"; or not test -f "$theme"
+            command broot $argv
+            return $status
+        end
+
+        set -l cache_root "$HOME/.cache/dotfiles"
+        if set -q XDG_CACHE_HOME
+            set cache_root "$XDG_CACHE_HOME/dotfiles"
+        end
+        set -l cache "$cache_root/broot-$DOTFILES_CATPPUCCIN_FLAVOUR.hjson"
+        if not test -f "$cache"; or test "$base" -nt "$cache"
+            command mkdir -p "$cache_root"
+            set -l tmp "$cache.tmp.$fish_pid"
+            if command sed -E "s#\"[^\"]*catppuccin-mocha-mauve\\.hjson\"#\"$theme\"#" "$base" > "$tmp"
+                command mv "$tmp" "$cache"
+            else
+                command rm -f "$tmp"
+                command broot $argv
+                return $status
+            end
+        end
+        command broot --conf "$cache" $argv
+    end
+end
+
 function tgz
     env COPYFILE_DISABLE=1 tar zcvf "$argv[1]" --exclude=.DS_Store $argv[2..-1]
 end

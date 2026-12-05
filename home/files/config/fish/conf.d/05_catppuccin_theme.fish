@@ -1,11 +1,34 @@
-set -gx DOTFILES_CATPPUCCIN_FLAVOUR mocha
-# set -gx DOTFILES_CATPPUCCIN_FLAVOUR latte
-# set -gx DOTFILES_CATPPUCCIN_FLAVOUR frappe
-# set -gx DOTFILES_CATPPUCCIN_FLAVOUR macchiato
+# Prefer a flavour exported by the terminal, such as Ghostty's per-instance
+# `env` setting. Otherwise classify the terminal background with OSC 11. Keep
+# Mocha as the dark default when the terminal cannot be queried.
+if not set -q DOTFILES_CATPPUCCIN_FLAVOUR
+    set -l flavour_helper "$__fish_config_dir/lib/terminal_flavour.py"
+    if not test -f "$flavour_helper"
+        set flavour_helper (path dirname (path dirname (path resolve (status filename))))/lib/terminal_flavour.py
+    end
+    if status is-interactive; and isatty stdin; and test -f "$flavour_helper"
+        set -gx DOTFILES_CATPPUCCIN_FLAVOUR (command python3 "$flavour_helper" 2>/dev/null)
+    end
+end
 
 if not contains -- $DOTFILES_CATPPUCCIN_FLAVOUR latte frappe macchiato mocha
     set -gx DOTFILES_CATPPUCCIN_FLAVOUR mocha
 end
+
+# Delta's Catppuccin features are defined in ~/.catppuccin-delta.gitconfig.
+# The global git config defaults to Mocha, so remove that feature before adding
+# the detected flavour.
+if test "$DOTFILES_CATPPUCCIN_FLAVOUR" = mocha
+    set -gx DELTA_FEATURES "+catppuccin-mocha"
+else
+    set -gx DELTA_FEATURES "+-catppuccin-mocha catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR"
+end
+
+set -l config_home "$HOME/.config"
+if set -q XDG_CONFIG_HOME
+    set config_home "$XDG_CONFIG_HOME"
+end
+set -gx DOTFILES_GLOW_STYLE "$config_home/glow/styles/catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR.json"
 
 switch $DOTFILES_CATPPUCCIN_FLAVOUR
     case latte
@@ -142,6 +165,7 @@ switch $DOTFILES_CATPPUCCIN_FLAVOUR
         set -gx CTP_YELLOW_RGB "249;226;175"
 end
 
+set -gx K9S_SKIN "catppuccin-$DOTFILES_CATPPUCCIN_FLAVOUR"
 set -gx CLICOLOR 1
 set -gx LS_COLORS "\
 di=1;38;2;$CTP_BLUE_RGB:\

@@ -1,5 +1,2 @@
-# Catppuccin flavor selection. Uncomment exactly one line.
-# --theme="Catppuccin Latte"
-# --theme="Catppuccin Frappe"
-# --theme="Catppuccin Macchiato"
---theme="Catppuccin Mocha"
+# The active Catppuccin flavour sets BAT_THEME in fish. Do not pin a theme
+# here, or bat will ignore the terminal's light/dark choice.

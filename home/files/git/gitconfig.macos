@@ -37,7 +37,7 @@
   cmd = difft "$LOCAL" "$REMOTE"
 
 [pager]
-  diff = hunk pager --theme catppuccin-mocha --transparent-bg
+  diff = hunk pager --theme catppuccin-${DOTFILES_CATPPUCCIN_FLAVOUR:-mocha} --transparent-bg
   difftool = true
 
 [gpg]

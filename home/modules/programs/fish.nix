@@ -38,6 +38,7 @@ let
     "lib/dotfiles_git_delta_sections.py"
     "lib/dotfiles_git_fzf_format.py"
     "lib/fzf_rows.py"
+    "lib/terminal_flavour.py"
     "lib/dotfiles_git_ui_helpers.fish"
     "functions/herdr.fish"
     "functions/fish_title.fish"

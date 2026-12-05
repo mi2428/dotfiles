@@ -1,0 +1,13 @@
+# Catppuccin Frappe — keep e1s aligned with the terminal/editor palette.
+colors:
+  BgColor: "#303446"
+  FgColor: "#c6d0f5"
+  BorderColor: "#8caaee"
+  Black: "#292c3c"
+  Red: "#e78284"
+  Green: "#a6d189"
+  Yellow: "#e5c890"
+  Blue: "#8caaee"
+  Magenta: "#ca9ee6"
+  Cyan: "#81c8be"
+  Gray: "#626880"

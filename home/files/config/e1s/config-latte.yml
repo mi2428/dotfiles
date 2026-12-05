@@ -1,0 +1,13 @@
+# Catppuccin Latte — keep e1s aligned with the terminal/editor palette.
+colors:
+  BgColor: "#eff1f5"
+  FgColor: "#4c4f69"
+  BorderColor: "#1e66f5"
+  Black: "#e6e9ef"
+  Red: "#d20f39"
+  Green: "#40a02b"
+  Yellow: "#df8e1d"
+  Blue: "#1e66f5"
+  Magenta: "#8839ef"
+  Cyan: "#179299"
+  Gray: "#acb0be"
