@@ -7,7 +7,7 @@ discovered as it is analyzed, so the number of waves is not known in advance.
 
 1. **Scan.** Read the root and emit `references.json`. Do not clone, download,
    or install anything.
-2. **Classify.** Apply the profile's `expand`, `terminal`, `maxDepth`, and
+2. **Classify.** Apply the policy's `expand`, `terminal`, `maxDepth`, and
    `maxReferences` rules. The result is a plan, not a run.
 3. **Resolve.** For each `needs-resolution` reference, resolve the canonical
    target once. Record `resolved`, `metadata.localPath`, or `blocked`.

@@ -3,7 +3,7 @@
  * Build mass-ulw definitions from scanned references.
  *
  * The planner never resolves references. It only classifies them against a
- * profile and emits analysis, synthesis, and verification definitions.
+ * policy and emits analysis, synthesis, and verification definitions.
  */
 
 import { createHash } from "node:crypto"
@@ -59,9 +59,9 @@ function printHelp() {
 
 Options:
   --refs <file>          references.json from scan-references.mjs (required)
-  --profile <file>       JSON profile (default: <root>/.omo/xref-trace/default.json,
-                         then ~/.config/xref-trace/default.json,
-                         then the skill's assets/profile.example.json)
+  --profile <file>       generated policy JSON (default: <root>/.omo/xref-trace/preset.json,
+                         then ~/.config/xref-trace/preset.json,
+                         then the skill's assets/policy.example.json)
   --out <file>           Write plan JSON here instead of stdout
   --key <key>            Run key; default: xref-trace-<UTC timestamp>
   --workspace <dir>      Workspace root; default: <tmpdir>/xref-trace
@@ -140,20 +140,24 @@ function skillRoot() {
 
 function profileCandidates(root) {
   const candidates = []
-  if (root) candidates.push(join(root, ".omo", "xref-trace", "default.json"))
+  if (root) {
+    candidates.push(join(root, ".omo", "xref-trace", "preset.json"))
+    candidates.push(join(root, ".omo", "xref-trace", "default.json"))
+  }
+  candidates.push(join(homedir(), ".config", "xref-trace", "preset.json"))
   candidates.push(join(homedir(), ".config", "xref-trace", "default.json"))
-  candidates.push(join(skillRoot(), "assets", "profile.example.json"))
+  candidates.push(join(skillRoot(), "assets", "policy.example.json"))
   return candidates
 }
 
 async function resolveProfile(explicitPath, root) {
   if (explicitPath) {
     const path = resolve(explicitPath)
-    if (!existsSync(path)) throw new Error(`profile not found: ${path}`)
+    if (!existsSync(path)) throw new Error(`policy not found: ${path}`)
     try {
       return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
     } catch (error) {
-      throw new Error(`could not read profile ${path}: ${error.message}`)
+      throw new Error(`could not read policy ${path}: ${error.message}`)
     }
   }
   for (const path of profileCandidates(root)) {
@@ -161,7 +165,7 @@ async function resolveProfile(explicitPath, root) {
     try {
       return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
     } catch (error) {
-      throw new Error(`could not read default profile ${path}: ${error.message}`)
+      throw new Error(`could not read default policy ${path}: ${error.message}`)
     }
   }
   return { profile: null, profilePath: null }
@@ -250,9 +254,9 @@ function classifyNode(node, profile, depth) {
   if (node.analyzed) return { status: "terminal", reason: "already analyzed in an earlier wave" }
   if (node.blocked) return { status: "blocked", reason: "resolution was recorded as blocked" }
   const terminalKinds = new Set(profile.terminal ?? [])
-  if (terminalKinds.has(node.kind)) return { status: "terminal", reason: `kind ${node.kind} is terminal in the profile` }
+  if (terminalKinds.has(node.kind)) return { status: "terminal", reason: `kind ${node.kind} is terminal in the policy` }
   const expandKinds = new Set(profile.expand ?? [])
-  if (!expandKinds.has(node.kind)) return { status: "terminal", reason: `kind ${node.kind} is not in profile.expand` }
+  if (!expandKinds.has(node.kind)) return { status: "terminal", reason: `kind ${node.kind} is not in policy.expand` }
   if (depth >= profile.maxDepth) return { status: "terminal", reason: `maxDepth ${profile.maxDepth} reached` }
   if (!node.localPath) return { status: "needs-resolution", reason: "expandable reference has no local artifact" }
   if (!existsSync(node.localPath)) return { status: "needs-resolution", reason: `local artifact is missing: ${node.localPath}` }

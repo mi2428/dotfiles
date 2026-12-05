@@ -30,7 +30,7 @@ The planner uses two keys:
   version of that artifact.
 
 Two different constraints for the same node remain separate edges but become
-one analysis target unless the profile asks for per-version analysis.
+one analysis target unless the policy asks for per-version analysis.
 
 Normalization rules:
 

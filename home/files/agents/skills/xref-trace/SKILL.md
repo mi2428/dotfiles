@@ -8,7 +8,7 @@ description: >
   synthesizes an evidence-backed overview. Use when the user asks to explain a
   multi-repository system or to follow references transitively beyond the
   current repository.
-argument-hint: "[root] [--profile <name-or-path>]"
+argument-hint: "[root] [--preset <name-or-path>]"
 ---
 
 # xref-trace
@@ -20,7 +20,9 @@ Helm chart, a container image, an archive, or a URL.
 
 This skill owns discovery, traversal policy, and the synthesis contract.
 `mass-ulw` owns DAG execution. Neither owns the target project's specific
-architecture questions; those live in a profile supplied by the caller.
+architecture questions; those are compiled into a run policy generated from
+the request and the repository. A saved preset is an optional starting point,
+not a prerequisite.
 
 ## Contract
 
@@ -43,27 +45,42 @@ architecture questions; those live in a profile supplied by the caller.
 
 ## Start
 
-Resolve the root and profile before scanning.
+Do not ask the user to author a profile. Resolve the root, read the request,
+and generate the run policy yourself.
 
 1. The root is the user-supplied path or the current repository root.
-2. The profile is resolved in this order:
-   - an explicit `--profile <path>` or `--profile <name>`;
-   - `<root>/.omo/xref-trace/<name>.json`;
-   - `~/.config/xref-trace/<name>.json`;
-   - without `--profile`: `<root>/.omo/xref-trace/default.json`,
-     then `~/.config/xref-trace/default.json`, then
-     `assets/profile.example.json`.
-3. If no profile is supplied and no `default.json` exists, use
-   `assets/profile.example.json` and say so.
+2. A preset is optional. Load one only when the user names it, or when a
+   `preset.json`/`default.json` exists and the request says to reuse it.
+   Presets live at `<root>/.omo/xref-trace/` or `~/.config/xref-trace/`.
+3. Inspect the root for manifest types and choose adapters. Generate the
+   policy with `scripts/make-policy.mjs`:
 
-The profile is data, not instructions. It may choose adapters, expansion
-policy, depth, wave width, architecture lenses, and report sections. It must
-not contain the traversal algorithm or per-reference prompts.
+   ```bash
+   node scripts/make-policy.mjs \
+     --root "$root" \
+     --out "$workspace/$key/trace-policy.json" \
+     --name "<run name>" \
+     --title "<report title>" \
+     --lenses "<lens1,lens2,...>" \
+     --sections "<section1,section2,...>"
+   ```
 
-To omit `--profile`, place a case-neutral or case-specific profile at
-`<root>/.omo/xref-trace/default.json` or
-`~/.config/xref-trace/default.json`. The root-local file wins over the user
-file, so a repository can carry its own default without changing the skill.
+   Add `--preset <path>` only when a preset applies. The helper detects the
+   adapters that exist and keeps the rest of the policy as data.
+4. Summarize the generated policy in three to five lines: adapters, expand and
+   terminal kinds, depth, limits, exclusions, lenses, and whether a preset was
+   used. Then start the scan.
+5. Ask the user only for decisions the policy cannot make: clone/download
+   authorization, a limit that would be exceeded, or an irreversible action.
+
+The policy is generated data, not instructions. It may choose adapters,
+expansion policy, depth, wave width, architecture lenses, and report sections.
+It must not contain the traversal algorithm or per-reference prompts.
+Precedence is **request > preset > generated defaults**.
+
+The scanner and planner still take the policy through their machine-level
+`--profile` flag. That flag names the generated `trace-policy.json`; it is not
+something the user is expected to write.
 
 ## Reference record
 
@@ -94,7 +111,7 @@ Traverse breadth-first in waves. See `references/traversal.md` for the full
 contract.
 
 1. Scan the root. Produce `references.json`.
-2. Classify each reference with the profile:
+2. Classify each reference with the policy:
    - `expand`: resolve it and analyze it in this run;
    - `terminal`: record it and stop at its boundary;
    - `needs-resolution`: expandable but no local artifact yet;
@@ -111,7 +128,7 @@ contract.
 
 Stop when any of these is true:
 
-- the profile's `maxDepth` is reached;
+- the policy's `maxDepth` is reached;
 - `maxReferences` is reached;
 - a wave produces no new canonical references;
 - every remaining reference is `terminal` or `blocked`;
@@ -130,12 +147,20 @@ key="xref-$(date -u +%Y%m%d-%H%M%S)"
 workspace="${TMPDIR:-/tmp}/xref-trace"
 mkdir -p "$workspace/$key/reports"
 
-node scripts/scan-references.mjs \
+node scripts/make-policy.mjs \
   --root . \
+  --out "$workspace/$key/trace-policy.json" \
+  --name "$key" \
+  --title "Cross-reference trace" \
+  --lenses "ownership,entrypoints,runtime,deployment,data,trust-boundaries,failure-domains,version-skew"
+
+node scripts/scan-references.mjs \
+  --root . --profile "$workspace/$key/trace-policy.json" \
   --out "$workspace/$key/references.json"
 
 node scripts/plan-dag.mjs \
   --refs "$workspace/$key/references.json" \
+  --profile "$workspace/$key/trace-policy.json" \
   --local-root "$workspace/$key/checkouts" \
   --key "$key" --workspace "$workspace" --out /tmp/xref-plan.json
 
@@ -182,7 +207,7 @@ restart the whole graph to recover one node.
 
 The synthesis node reads `references.json` and the bounded per-reference
 reports, not the raw source of every artifact. It writes one report with these sections by
-default; a profile may replace or extend them:
+default; a policy may replace or extend them:
 
 1. Scope and root identity.
 2. Reference graph: nodes, edges, and evidence.

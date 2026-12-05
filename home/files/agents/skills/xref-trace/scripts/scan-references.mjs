@@ -67,9 +67,9 @@ function printHelp() {
 
 Options:
   --root <dir>             Root to scan (default: .)
-  --profile <file>         JSON profile (default: <root>/.omo/xref-trace/default.json,
-                           then ~/.config/xref-trace/default.json,
-                           then the skill's assets/profile.example.json)
+  --profile <file>         generated policy JSON (default: <root>/.omo/xref-trace/preset.json,
+                           then ~/.config/xref-trace/preset.json,
+                           then the skill's assets/policy.example.json)
   --out <file>             Write JSON here instead of stdout
   --include-docs           Scan Markdown links for repository and URL references
   --max-file-bytes <n>     Skip larger files (default: 1048576)
@@ -131,20 +131,22 @@ function skillRoot() {
 
 function profileCandidates(root) {
   return [
+    join(root, ".omo", "xref-trace", "preset.json"),
     join(root, ".omo", "xref-trace", "default.json"),
+    join(homedir(), ".config", "xref-trace", "preset.json"),
     join(homedir(), ".config", "xref-trace", "default.json"),
-    join(skillRoot(), "assets", "profile.example.json"),
+    join(skillRoot(), "assets", "policy.example.json"),
   ]
 }
 
 async function resolveProfile(explicitPath, root) {
   if (explicitPath) {
     const path = resolve(explicitPath)
-    if (!existsSync(path)) throw new Error(`profile not found: ${path}`)
+    if (!existsSync(path)) throw new Error(`policy not found: ${path}`)
     try {
       return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
     } catch (error) {
-      throw new Error(`could not read profile ${path}: ${error.message}`)
+      throw new Error(`could not read policy ${path}: ${error.message}`)
     }
   }
   for (const path of profileCandidates(root)) {
@@ -152,7 +154,7 @@ async function resolveProfile(explicitPath, root) {
     try {
       return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
     } catch (error) {
-      throw new Error(`could not read default profile ${path}: ${error.message}`)
+      throw new Error(`could not read default policy ${path}: ${error.message}`)
     }
   }
   return { profile: null, profilePath: null }

@@ -5,9 +5,9 @@ bounded reports and `references.json`, never the raw source of every artifact.
 
 ## Report sections
 
-Use these sections unless the profile replaces them:
+Use these sections unless the policy replaces them:
 
-1. **Scope** — root identity, revision, profile, depth, and date.
+1. **Scope** — root identity, revision, policy, depth, and date.
 2. **Reference graph** — nodes, edges, evidence, and a compact topology.
 3. **Runtime and deployment** — how the system is built, deployed, and reached.
 4. **Control and data flows** — request paths, state, and ownership boundaries.
@@ -20,7 +20,7 @@ Use these sections unless the profile replaces them:
 8. **Unknowns and coverage limits** — what was not inspected, sampled, or
    intentionally excluded.
 
-A profile may add domain lenses, but it must not remove the evidence and
+A policy may add domain lenses, but it must not remove the evidence and
 coverage sections.
 
 ## Evidence rules

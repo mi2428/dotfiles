@@ -6,12 +6,12 @@ and expansion; the scanner never clones or installs.
 
 | Kind | Source adapter | Resolution | Default expansion |
 |---|---|---|---|
-| `git-repo` | `.gitmodules`, `flake.lock`, manifest URLs, Markdown links | `gh repo clone <id> <dir> -- --depth=1`, or `git clone --depth=1` | expand when the profile asks |
+| `git-repo` | `.gitmodules`, `flake.lock`, manifest URLs, Markdown links | `gh repo clone <id> <dir> -- --depth=1`, or `git clone --depth=1` | expand when the policy asks |
 | `go-module` | `go.mod` `require` and `replace` | `go mod download <module>@<version>`; locate under `go env GOMODCACHE` | expand when source is needed |
 | `terraform-provider` | `.tf` `required_providers` | registry metadata or `terraform providers schema -json` | usually terminal |
-| `terraform-module` | `.tf` `module` blocks | registry, Git URL, or local path | expand when the profile asks |
+| `terraform-module` | `.tf` `module` blocks | registry, Git URL, or local path | expand when the policy asks |
 | `npm-package` | `package.json` dependency sections | `npm pack <name>@<version>` if source is needed | usually terminal |
-| `helm-chart` | `Chart.yaml` `dependencies` | `helm pull <repo>/<chart> --version <v> --untar` | expand when the profile asks |
+| `helm-chart` | `Chart.yaml` `dependencies` | `helm pull <repo>/<chart> --version <v> --untar` | expand when the policy asks |
 | `container-image` | `Dockerfile` `FROM` and `COPY --from` | `docker buildx imagetools inspect` or registry API | usually terminal; source is a separate edge |
 | `archive` | `flake.lock` tarball nodes, explicit URLs | download and unpack only when authorized | usually terminal |
 | `url` | Markdown links when docs scanning is enabled | `curl -fsSL` only when authorized | usually terminal |
