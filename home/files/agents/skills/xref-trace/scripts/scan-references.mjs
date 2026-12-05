@@ -6,8 +6,11 @@
  * or follows a reference. Resolution belongs to a separate, authorized phase.
  */
 
+import { existsSync } from "node:fs"
 import { readFile, readdir, writeFile } from "node:fs/promises"
+import { homedir } from "node:os"
 import { basename, dirname, join, relative, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 
 const DEFAULT_SKIP_DIRS = new Set([
   ".git",
@@ -64,7 +67,9 @@ function printHelp() {
 
 Options:
   --root <dir>             Root to scan (default: .)
-  --profile <file>         JSON profile with include/exclude/adapters/includeDocs
+  --profile <file>         JSON profile (default: <root>/.omo/xref-trace/default.json,
+                           then ~/.config/xref-trace/default.json,
+                           then the skill's assets/profile.example.json)
   --out <file>             Write JSON here instead of stdout
   --include-docs           Scan Markdown links for repository and URL references
   --max-file-bytes <n>     Skip larger files (default: 1048576)
@@ -118,6 +123,39 @@ function parseArgs(argv) {
     }
   }
   return options
+}
+
+function skillRoot() {
+  return resolve(dirname(fileURLToPath(import.meta.url)), "..")
+}
+
+function profileCandidates(root) {
+  return [
+    join(root, ".omo", "xref-trace", "default.json"),
+    join(homedir(), ".config", "xref-trace", "default.json"),
+    join(skillRoot(), "assets", "profile.example.json"),
+  ]
+}
+
+async function resolveProfile(explicitPath, root) {
+  if (explicitPath) {
+    const path = resolve(explicitPath)
+    if (!existsSync(path)) throw new Error(`profile not found: ${path}`)
+    try {
+      return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
+    } catch (error) {
+      throw new Error(`could not read profile ${path}: ${error.message}`)
+    }
+  }
+  for (const path of profileCandidates(root)) {
+    if (!existsSync(path)) continue
+    try {
+      return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
+    } catch (error) {
+      throw new Error(`could not read default profile ${path}: ${error.message}`)
+    }
+  }
+  return { profile: null, profilePath: null }
 }
 
 function toPosix(path) {
@@ -716,14 +754,7 @@ async function main() {
     return
   }
   const root = resolve(options.root)
-  let profile = null
-  if (options.profile) {
-    try {
-      profile = JSON.parse(await readFile(options.profile, "utf8"))
-    } catch (error) {
-      throw new Error(`could not read profile ${options.profile}: ${error.message}`)
-    }
-  }
+  const { profile, profilePath } = await resolveProfile(options.profile, root)
   const excludes = [...DEFAULT_EXCLUDES, ...(profile?.exclude ?? [])]
   const includes = profile?.include ?? []
   const includeDocs = options.includeDocs ?? profile?.includeDocs ?? false
@@ -777,6 +808,7 @@ async function main() {
     root,
     generatedAt: new Date().toISOString(),
     profile: profile?.name ?? null,
+    profilePath,
     stats: {
       filesScanned: state.files.length,
       references: references.length,

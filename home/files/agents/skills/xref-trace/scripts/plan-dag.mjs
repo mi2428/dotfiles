@@ -9,9 +9,9 @@
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
 import { readFile, writeFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
-import { tmpdir } from "node:os"
-import { pathToFileURL } from "node:url"
+import { dirname, join, resolve } from "node:path"
+import { homedir, tmpdir } from "node:os"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 const DEFAULT_SECTIONS = [
   "Scope",
@@ -59,7 +59,9 @@ function printHelp() {
 
 Options:
   --refs <file>          references.json from scan-references.mjs (required)
-  --profile <file>       JSON profile (default: built-in generic profile)
+  --profile <file>       JSON profile (default: <root>/.omo/xref-trace/default.json,
+                         then ~/.config/xref-trace/default.json,
+                         then the skill's assets/profile.example.json)
   --out <file>           Write plan JSON here instead of stdout
   --key <key>            Run key; default: xref-trace-<UTC timestamp>
   --workspace <dir>      Workspace root; default: <tmpdir>/xref-trace
@@ -130,6 +132,39 @@ function parseArgs(argv) {
     }
   }
   return options
+}
+
+function skillRoot() {
+  return resolve(dirname(fileURLToPath(import.meta.url)), "..")
+}
+
+function profileCandidates(root) {
+  const candidates = []
+  if (root) candidates.push(join(root, ".omo", "xref-trace", "default.json"))
+  candidates.push(join(homedir(), ".config", "xref-trace", "default.json"))
+  candidates.push(join(skillRoot(), "assets", "profile.example.json"))
+  return candidates
+}
+
+async function resolveProfile(explicitPath, root) {
+  if (explicitPath) {
+    const path = resolve(explicitPath)
+    if (!existsSync(path)) throw new Error(`profile not found: ${path}`)
+    try {
+      return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
+    } catch (error) {
+      throw new Error(`could not read profile ${path}: ${error.message}`)
+    }
+  }
+  for (const path of profileCandidates(root)) {
+    if (!existsSync(path)) continue
+    try {
+      return { profile: JSON.parse(await readFile(path, "utf8")), profilePath: path }
+    } catch (error) {
+      throw new Error(`could not read default profile ${path}: ${error.message}`)
+    }
+  }
+  return { profile: null, profilePath: null }
 }
 
 function timestampKey() {
@@ -327,7 +362,17 @@ function buildSynthesisDefinition({ key, profile, workspace }) {
   }
 }
 
-function buildPlan({ references, profile: rawProfile, key, workspace, wave = 1, depth = 1, localRoot = null, root = null }) {
+function buildPlan({
+  references,
+  profile: rawProfile,
+  profilePath = null,
+  key,
+  workspace,
+  wave = 1,
+  depth = 1,
+  localRoot = null,
+  root = null,
+}) {
   const profile = mergeProfile(rawProfile)
   for (const [name, value] of [
     ["maxDepth", profile.maxDepth],
@@ -401,6 +446,7 @@ function buildPlan({ references, profile: rawProfile, key, workspace, wave = 1, 
     key: runKey,
     workspace: runWorkspace,
     profile: profile.name,
+    profilePath,
     wave,
     depth,
     stats: {
@@ -430,10 +476,11 @@ async function main() {
   }
   if (!options.refs) throw new Error("--refs is required")
   const document = JSON.parse(await readFile(options.refs, "utf8"))
-  const profile = options.profile ? JSON.parse(await readFile(options.profile, "utf8")) : null
+  const { profile, profilePath } = await resolveProfile(options.profile, document.root ?? null)
   const plan = buildPlan({
     references: document.references,
     profile,
+    profilePath,
     key: options.key ?? timestampKey(),
     workspace: options.workspace ? resolve(options.workspace) : join(tmpdir(), "xref-trace"),
     wave: options.wave,

@@ -49,12 +49,21 @@ Resolve the root and profile before scanning.
 2. The profile is resolved in this order:
    - an explicit `--profile <path>` or `--profile <name>`;
    - `<root>/.omo/xref-trace/<name>.json`;
-   - `~/.config/xref-trace/<name>.json`.
-3. If no profile is supplied, use `assets/profile.example.json` and say so.
+   - `~/.config/xref-trace/<name>.json`;
+   - without `--profile`: `<root>/.omo/xref-trace/default.json`,
+     then `~/.config/xref-trace/default.json`, then
+     `assets/profile.example.json`.
+3. If no profile is supplied and no `default.json` exists, use
+   `assets/profile.example.json` and say so.
 
 The profile is data, not instructions. It may choose adapters, expansion
 policy, depth, wave width, architecture lenses, and report sections. It must
 not contain the traversal algorithm or per-reference prompts.
+
+To omit `--profile`, place a case-neutral or case-specific profile at
+`<root>/.omo/xref-trace/default.json` or
+`~/.config/xref-trace/default.json`. The root-local file wins over the user
+file, so a repository can carry its own default without changing the skill.
 
 ## Reference record
 
@@ -122,11 +131,11 @@ workspace="${TMPDIR:-/tmp}/xref-trace"
 mkdir -p "$workspace/$key/reports"
 
 node scripts/scan-references.mjs \
-  --root . --profile assets/profile.example.json \
+  --root . \
   --out "$workspace/$key/references.json"
 
 node scripts/plan-dag.mjs \
-  --refs "$workspace/$key/references.json" --profile assets/profile.example.json \
+  --refs "$workspace/$key/references.json" \
   --local-root "$workspace/$key/checkouts" \
   --key "$key" --workspace "$workspace" --out /tmp/xref-plan.json
 
