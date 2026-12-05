@@ -1,0 +1,898 @@
+#!/usr/bin/env python3
+"""Clone or fast-forward every repository of a GitHub organization.
+
+Works with github.com and GitHub Enterprise instances authenticated through
+the GitHub CLI (``gh auth login --hostname HOST``).
+
+Sync semantics
+--------------
+* Missing repositories are cloned into ``--root`` (default: current directory).
+* Existing worktrees are fetched, then fast-forwarded only when the worktree is
+  clean and the checked-out branch is the repository's default branch.
+* Dirty, ahead, diverged, detached, or non-default-branch worktrees are
+  reported and never modified. Nothing is reset, stashed, or deleted.
+* ``--dry-run`` performs no local writes; it compares against ``git ls-remote``.
+
+Examples
+--------
+  gh-org-sync sacloud
+  gh-org-sync sacloud --filter 'source:public archived:false'
+  gh-org-sync --filter 'owner:sacloud pushed:<2026-09-06' --dry-run
+  gh-org-sync sacloud --glob 'iaas-*' --glob '*-dev'
+  gh-org-sync sacloud --older-than-months 6
+  gh-org-sync sacloud --repo-file - < repos.txt
+
+Supported ``--filter`` qualifiers (AND-combined, GitHub-search-like):
+  owner:NAME or org:NAME            repository owner (repeatable)
+  source:public|private|internal    visibility (aliases: is:, visibility:)
+  archived:true|false
+  fork:true|false
+  language:NAME
+  topic:NAME                        repeatable, all must match
+  name:SUBSTRING                    case-insensitive name substring
+  pushed:<DATE, <=, >, >=, =        DATE is YYYY-MM-DD, also DATE..DATE
+"""
+
+from __future__ import annotations
+
+import argparse
+import calendar
+import concurrent.futures
+import dataclasses
+import datetime as dt
+import fnmatch
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import threading
+import time
+from collections import Counter
+from pathlib import Path
+from urllib.parse import urlsplit
+
+PROG = "gh-org-sync"
+
+HARD_FAILURES = {
+    "FAIL_CLONE",
+    "FAIL_FETCH",
+    "FAIL_MERGE",
+    "FAIL_SYNC",
+    "CONFLICT",
+    "CONFLICT_ORIGIN",
+    "BROKEN_REPO",
+}
+WARNINGS = {
+    "DIRTY",
+    "AHEAD",
+    "DIVERGED",
+    "SKIP_BRANCH",
+    "DETACHED",
+    "NO_DEFAULT_BRANCH",
+}
+CHANGES = {"CLONED", "UPDATED", "WOULD_CLONE", "UPDATE_AVAILABLE"}
+
+STATUS_ORDER = [
+    "CLONED",
+    "UPDATED",
+    "WOULD_CLONE",
+    "UPDATE_AVAILABLE",
+    "UP_TO_DATE",
+    "DIRTY",
+    "AHEAD",
+    "DIVERGED",
+    "SKIP_BRANCH",
+    "DETACHED",
+    "NO_DEFAULT_BRANCH",
+    "CONFLICT",
+    "CONFLICT_ORIGIN",
+    "BROKEN_REPO",
+    "FAIL_CLONE",
+    "FAIL_FETCH",
+    "FAIL_MERGE",
+    "FAIL_SYNC",
+]
+
+VALID_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
+PUSHED_RE = re.compile(r"^(<=|>=|<|>|=)?(\d{4}-\d{2}-\d{2})$")
+
+
+class SyncError(Exception):
+    """A user-facing error that aborts the run."""
+
+
+@dataclasses.dataclass(frozen=True)
+class Repo:
+    owner: str
+    name: str
+    default_branch: str
+    archived: bool
+    fork: bool
+    visibility: str
+    pushed_at: dt.date | None
+    language: str | None
+    topics: tuple[str, ...]
+
+    @property
+    def slug(self) -> str:
+        return f"{self.owner}/{self.name}"
+
+
+@dataclasses.dataclass(frozen=True)
+class Result:
+    status: str
+    name: str
+    detail: str = ""
+
+
+@dataclasses.dataclass
+class RepoFilter:
+    owners: list[str] = dataclasses.field(default_factory=list)
+    visibility: str | None = None
+    archived: bool | None = None
+    fork: bool | None = None
+    language: str | None = None
+    topics: list[str] = dataclasses.field(default_factory=list)
+    name_substring: str | None = None
+    pushed: list[tuple[str, dt.date]] = dataclasses.field(default_factory=list)
+
+    def matches(self, repo: Repo) -> bool:
+        if self.visibility and repo.visibility != self.visibility:
+            return False
+        if self.archived is not None and repo.archived != self.archived:
+            return False
+        if self.fork is not None and repo.fork != self.fork:
+            return False
+        if self.language and (repo.language or "").lower() != self.language:
+            return False
+        if self.topics and not all(t in repo.topics for t in self.topics):
+            return False
+        if self.name_substring and self.name_substring not in repo.name.lower():
+            return False
+        for op, day in self.pushed:
+            if repo.pushed_at is None or not compare_date(repo.pushed_at, op, day):
+                return False
+        return True
+
+
+def die(message: str) -> None:
+    raise SyncError(message)
+
+
+def parse_bool(value: str, qualifier: str) -> bool:
+    if value.lower() in {"true", "yes", "1"}:
+        return True
+    if value.lower() in {"false", "no", "0"}:
+        return False
+    die(f"{qualifier}: expected true or false, got {value!r}")
+
+
+def parse_date(value: str, qualifier: str) -> dt.date:
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError as exc:
+        raise SyncError(
+            f"{qualifier}: invalid date {value!r} (expected YYYY-MM-DD)"
+        ) from exc
+
+
+def compare_date(actual: dt.date, op: str, expected: dt.date) -> bool:
+    if op == "<":
+        return actual < expected
+    if op == "<=":
+        return actual <= expected
+    if op == ">":
+        return actual > expected
+    if op == ">=":
+        return actual >= expected
+    return actual == expected
+
+
+def months_ago(today: dt.date, months: int) -> dt.date:
+    total = today.year * 12 + (today.month - 1) - months
+    year, month0 = divmod(total, 12)
+    month = month0 + 1
+    day = min(today.day, calendar.monthrange(year, month)[1])
+    return dt.date(year, month, day)
+
+
+def add_pushed(repo_filter: RepoFilter, op: str, day: dt.date) -> None:
+    repo_filter.pushed.append((op, day))
+
+
+def parse_filter(queries: list[str]) -> RepoFilter:
+    result = RepoFilter()
+    for query in queries:
+        for token in shlex.split(query):
+            key, sep, value = token.partition(":")
+            if not sep or not value:
+                die(f"--filter: expected key:value, got {token!r}")
+            key = key.lower()
+            if key in {"owner", "org"}:
+                result.owners.append(value)
+            elif key in {"is", "source", "visibility"}:
+                value = value.lower()
+                if value not in {"public", "private", "internal"}:
+                    die(
+                        f"{key}: expected public, private, or internal; "
+                        f"got {value!r} (use fork: for fork filtering)"
+                    )
+                if result.visibility and result.visibility != value:
+                    die(
+                        f"--filter: conflicting visibility: {result.visibility} and {value}"
+                    )
+                result.visibility = value
+            elif key == "archived":
+                value_bool = parse_bool(value, key)
+                if result.archived is not None and result.archived != value_bool:
+                    die("--filter: conflicting archived: values")
+                result.archived = value_bool
+            elif key == "fork":
+                value_bool = parse_bool(value, key)
+                if result.fork is not None and result.fork != value_bool:
+                    die("--filter: conflicting fork: values")
+                result.fork = value_bool
+            elif key == "language":
+                if result.language and result.language != value.lower():
+                    die("--filter: conflicting language: values")
+                result.language = value.lower()
+            elif key == "topic":
+                result.topics.append(value.lower())
+            elif key == "name":
+                if result.name_substring and result.name_substring != value.lower():
+                    die("--filter: conflicting name: values")
+                result.name_substring = value.lower()
+            elif key == "pushed":
+                if ".." in value:
+                    start, _, end = value.partition("..")
+                    add_pushed(result, ">=", parse_date(start, key))
+                    add_pushed(result, "<=", parse_date(end, key))
+                    continue
+                match = PUSHED_RE.fullmatch(value)
+                if not match:
+                    die(
+                        f"pushed: invalid value {value!r} (expected [op]YYYY-MM-DD or A..B)"
+                    )
+                op = match.group(1) or "="
+                add_pushed(result, op, parse_date(match.group(2), key))
+            else:
+                supported = (
+                    "owner, org, is, source, visibility, archived, fork, "
+                    "language, topic, name, pushed"
+                )
+                die(f"--filter: unsupported qualifier {key!r} (supported: {supported})")
+    return result
+
+
+def validate_name(value: str, what: str) -> str:
+    if not VALID_NAME.fullmatch(value):
+        die(f"invalid {what}: {value!r}")
+    return value
+
+
+def split_ref(ref: str, default_owner: str | None) -> tuple[str, str]:
+    ref = ref.strip()
+    if not ref:
+        die("empty repository reference")
+    if "/" in ref:
+        owner, _, name = ref.partition("/")
+        return validate_name(owner, "owner"), validate_name(name, "repository name")
+    if default_owner is None:
+        die(
+            f"bare repository name {ref!r} needs an owner (positional or owner: filter)"
+        )
+    return default_owner, validate_name(ref, "repository name")
+
+
+def read_repo_file(path: str) -> list[str]:
+    if path == "-":
+        text = sys.stdin.read()
+    else:
+        try:
+            text = Path(path).expanduser().read_text(encoding="utf-8")
+        except OSError as exc:
+            die(f"cannot read --repo-file {path!r}: {exc}")
+    refs: list[str] = []
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            refs.append(line)
+    return refs
+
+
+def child_env(host: str) -> dict[str, str]:
+    env = dict(os.environ)
+    env["GH_HOST"] = host
+    env["GH_PROMPT_DISABLED"] = "1"
+    env["GH_NO_UPDATE_NOTIFIER"] = "1"
+    env["GH_PAGER"] = "cat"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
+
+
+def run(
+    argv: list[str],
+    env: dict[str, str],
+    cwd: Path | None = None,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        argv,
+        cwd=str(cwd) if cwd else None,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+def last_line(text: str) -> str:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return lines[-1] if lines else ""
+
+
+def check_auth(host: str, env: dict[str, str]) -> None:
+    proc = run(["gh", "auth", "status", "--hostname", host], env)
+    if proc.returncode != 0:
+        die(
+            f"GitHub CLI is not authenticated for {host}; "
+            f"run: gh auth login --hostname {host}"
+        )
+
+
+def list_repos(
+    host: str, owners: list[str], limit: int, env: dict[str, str]
+) -> list[Repo]:
+    fields = (
+        "name,defaultBranchRef,isArchived,isFork,visibility,pushedAt,"
+        "primaryLanguage,repositoryTopics"
+    )
+    repos: list[Repo] = []
+    for owner in owners:
+        proc = run(
+            ["gh", "repo", "list", owner, "--limit", str(limit), "--json", fields],
+            env,
+        )
+        if proc.returncode != 0:
+            detail = last_line(proc.stderr) or "gh repo list failed"
+            die(f"cannot list repositories for {owner!r}: {detail}")
+        try:
+            payload = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            die(f"cannot parse gh repo list output for {owner!r}: {exc}")
+        if len(payload) >= limit:
+            print(
+                f"{PROG}: warning: repository list for {owner!r} hit --limit {limit}; "
+                "raise --limit if truncated",
+                file=sys.stderr,
+            )
+        for item in payload:
+            branch = item.get("defaultBranchRef") or {}
+            language = item.get("primaryLanguage") or {}
+            pushed = item.get("pushedAt")
+            repos.append(
+                Repo(
+                    owner=owner,
+                    name=item["name"],
+                    default_branch=branch.get("name") or "",
+                    archived=bool(item.get("isArchived")),
+                    fork=bool(item.get("isFork")),
+                    visibility=str(item.get("visibility") or "").lower(),
+                    pushed_at=dt.date.fromisoformat(pushed[:10]) if pushed else None,
+                    language=language.get("name"),
+                    topics=tuple(
+                        topic["name"].lower()
+                        for topic in (item.get("repositoryTopics") or [])
+                    ),
+                )
+            )
+    return repos
+
+
+PER_REPO_FETCH_LIMIT = 100
+
+
+def fetch_repo(
+    host: str, owner: str, name: str, env: dict[str, str]
+) -> tuple[Repo | None, str]:
+    proc = run(["gh", "api", f"repos/{owner}/{name}"], env)
+    if proc.returncode != 0:
+        return None, last_line(proc.stderr) or "not found"
+    try:
+        item = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None, "invalid JSON from gh api"
+    pushed = item.get("pushed_at")
+    visibility = item.get("visibility")
+    if not visibility:
+        visibility = "private" if item.get("private") else "public"
+    return (
+        Repo(
+            owner=owner,
+            name=name,
+            default_branch=item.get("default_branch") or "",
+            archived=bool(item.get("archived")),
+            fork=bool(item.get("fork")),
+            visibility=str(visibility).lower(),
+            pushed_at=dt.date.fromisoformat(pushed[:10]) if pushed else None,
+            language=item.get("language"),
+            topics=tuple(t.lower() for t in (item.get("topics") or [])),
+        ),
+        "",
+    )
+
+
+def fetch_repos(
+    host: str, refs: list[tuple[str, str]], env: dict[str, str], jobs: int
+) -> list[Repo]:
+    repos: list[Repo] = []
+    missing: list[str] = []
+    with concurrent.futures.ThreadPoolExecutor(
+        max_workers=max(1, min(jobs, 8))
+    ) as pool:
+        futures = {
+            pool.submit(fetch_repo, host, owner, name, env): (owner, name)
+            for owner, name in refs
+        }
+        for future in concurrent.futures.as_completed(futures):
+            owner, name = futures[future]
+            try:
+                repo, detail = future.result()
+            except Exception as exc:  # noqa: BLE001 - report, do not abort planning
+                repo, detail = None, f"{type(exc).__name__}: {exc}"
+            if repo is None:
+                missing.append(f"{owner}/{name} ({detail})")
+            else:
+                repos.append(repo)
+    if missing:
+        die("repositories not found or not accessible: " + ", ".join(sorted(missing)))
+    return repos
+
+
+def origin_matches(url: str, host: str, owner: str, name: str) -> bool:
+    target = f"{owner}/{name}"
+    value = url.strip().removesuffix(".git")
+    if "://" in value:
+        parts = urlsplit(value)
+        return (parts.hostname or "").lower() == host.lower() and (
+            parts.path.lstrip("/") == target
+        )
+    if ":" in value:
+        host_part, _, path = value.partition(":")
+        return host_part.rsplit("@", 1)[-1].lower() == host.lower() and (
+            path.lstrip("/") == target
+        )
+    return False
+
+
+def git(
+    repo_dir: Path,
+    *args: str,
+    env: dict[str, str],
+) -> subprocess.CompletedProcess[str]:
+    return run(["git", "-C", str(repo_dir), *args], env)
+
+
+def is_worktree(path: Path) -> bool:
+    if not path.is_dir():
+        return False
+    proc = subprocess.run(
+        ["git", "-C", str(path), "rev-parse", "--is-inside-work-tree"],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=False,
+        env=dict(os.environ, GIT_TERMINAL_PROMPT="0"),
+    )
+    return proc.returncode == 0 and proc.stdout.strip() == "true"
+
+
+def sync_repo(
+    repo: Repo,
+    root: Path,
+    host: str,
+    dry_run: bool,
+    env: dict[str, str],
+) -> Result:
+    display = repo.slug
+    dest = root / repo.name
+
+    needs_clone = False
+    if dest.is_symlink():
+        return Result("CONFLICT", display, "path is a symlink")
+    if dest.exists() and not is_worktree(dest):
+        if dest.is_dir() and not any(dest.iterdir()):
+            needs_clone = True  # git clone accepts an existing empty directory
+        else:
+            return Result("CONFLICT", display, "path exists but is not a git worktree")
+    elif not dest.exists():
+        needs_clone = True
+
+    if needs_clone:
+        if dry_run:
+            return Result(
+                "WOULD_CLONE", display, repo.default_branch or "no default branch"
+            )
+        proc = run(
+            ["gh", "repo", "clone", repo.slug, str(dest), "--", "--quiet"],
+            env,
+        )
+        if proc.returncode != 0:
+            return Result("FAIL_CLONE", display, last_line(proc.stderr))
+        return Result("CLONED", display, repo.default_branch or "no default branch")
+
+    origin = git(dest, "remote", "get-url", "origin", env=env)
+    if origin.returncode != 0 or not origin.stdout.strip():
+        return Result("CONFLICT", display, "no origin remote")
+    if not origin_matches(origin.stdout.strip(), host, repo.owner, repo.name):
+        return Result("CONFLICT_ORIGIN", display, origin.stdout.strip())
+    if git(dest, "rev-parse", "--verify", "--quiet", "HEAD", env=env).returncode != 0:
+        return Result("BROKEN_REPO", display, "HEAD is missing (interrupted clone?)")
+
+    status = git(dest, "status", "--porcelain", "--untracked-files=normal", env=env)
+    if status.returncode != 0:
+        return Result("FAIL_SYNC", display, last_line(status.stderr))
+    if status.stdout.strip():
+        return Result("DIRTY", display, "skipped (uncommitted changes)")
+
+    if not repo.default_branch:
+        return Result("NO_DEFAULT_BRANCH", display, "nothing to fast-forward")
+
+    current = git(dest, "symbolic-ref", "--short", "-q", "HEAD", env=env)
+    if current.returncode != 0 or not current.stdout.strip():
+        head = git(dest, "rev-parse", "--short", "HEAD", env=env)
+        return Result("DETACHED", display, f"HEAD {head.stdout.strip() or 'unknown'}")
+    branch = current.stdout.strip()
+    if branch != repo.default_branch:
+        return Result(
+            "SKIP_BRANCH",
+            display,
+            f"on {branch}, default is {repo.default_branch}",
+        )
+
+    local_sha = git(dest, "rev-parse", "HEAD", env=env).stdout.strip()
+
+    if dry_run:
+        remote = git(
+            dest,
+            "ls-remote",
+            "origin",
+            f"refs/heads/{repo.default_branch}",
+            env=env,
+        )
+        if remote.returncode != 0:
+            return Result("FAIL_FETCH", display, last_line(remote.stderr))
+        fields = remote.stdout.split()
+        if not fields:
+            return Result(
+                "FAIL_FETCH",
+                display,
+                f"origin/{repo.default_branch} not found",
+            )
+        if fields[0] == local_sha:
+            return Result("UP_TO_DATE", display, branch)
+        return Result("UPDATE_AVAILABLE", display, branch)
+
+    fetched = git(dest, "fetch", "--prune", "--quiet", "origin", env=env)
+    if fetched.returncode != 0:
+        return Result("FAIL_FETCH", display, last_line(fetched.stderr))
+
+    remote_ref = f"refs/remotes/origin/{repo.default_branch}"
+    remote = git(dest, "rev-parse", "--verify", "--quiet", remote_ref, env=env)
+    if remote.returncode != 0:
+        return Result("FAIL_FETCH", display, f"origin/{repo.default_branch} not found")
+    remote_sha = remote.stdout.strip()
+
+    if local_sha == remote_sha:
+        return Result("UP_TO_DATE", display, branch)
+
+    behind = git(dest, "merge-base", "--is-ancestor", local_sha, remote_sha, env=env)
+    if behind.returncode == 0:
+        merged = git(
+            dest,
+            "merge",
+            "--ff-only",
+            "--quiet",
+            f"origin/{repo.default_branch}",
+            env=env,
+        )
+        if merged.returncode != 0:
+            return Result("FAIL_MERGE", display, last_line(merged.stderr))
+        return Result("UPDATED", display, branch)
+
+    ahead = git(dest, "merge-base", "--is-ancestor", remote_sha, local_sha, env=env)
+    if ahead.returncode == 0:
+        return Result("AHEAD", display, branch)
+    return Result("DIVERGED", display, branch)
+
+
+def emit(result: Result, quiet: bool, verbose: bool, lock: threading.Lock) -> None:
+    if quiet or (result.status == "UP_TO_DATE" and not verbose):
+        return
+    suffix = f" ({result.detail})" if result.detail else ""
+    with lock:
+        print(f"{result.status:<16} {result.name}{suffix}", file=sys.stderr, flush=True)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=PROG,
+        description=(
+            "Clone or fast-forward repositories of a GitHub organization. "
+            "Existing worktrees are updated only when clean and on their default branch."
+        ),
+        epilog=(
+            "examples:\n"
+            "  gh-org-sync sacloud\n"
+            "  gh-org-sync sacloud --filter 'source:public archived:false'\n"
+            "  gh-org-sync --filter 'owner:sacloud pushed:<2026-09-06' --dry-run\n"
+            "  gh-org-sync sacloud --glob 'iaas-*' --glob '*-dev'\n"
+            "  gh-org-sync sacloud --older-than-months 6\n"
+            "  gh-org-sync sacloud --repo-file - < repos.txt\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("owner", nargs="?", help="organization or user (or owner/name)")
+    parser.add_argument("names", nargs="*", metavar="REPO", help="repository names")
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("GH_HOST") or "github.com",
+        help="GitHub host (default: $GH_HOST or github.com)",
+    )
+    parser.add_argument(
+        "--filter",
+        action="append",
+        default=[],
+        metavar="QUERY",
+        help="GitHub-search-like qualifiers, e.g. 'owner:x archived:false'",
+    )
+    parser.add_argument(
+        "--repo",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="restrict to NAME (owner/name or bare name); repeatable",
+    )
+    parser.add_argument(
+        "--repo-file",
+        metavar="PATH",
+        help="read repository names from PATH ('-' for stdin), one per line",
+    )
+    parser.add_argument(
+        "--glob",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="name glob, e.g. 'iaas-*' (repeatable, OR)",
+    )
+    parser.add_argument(
+        "--name-regex",
+        metavar="REGEX",
+        help="name regex (Python re.search)",
+    )
+    parser.add_argument(
+        "--older-than-months",
+        type=int,
+        metavar="N",
+        help="only repositories whose last push is older than N months",
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path.cwd(),
+        help="checkout root (default: current directory)",
+    )
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=max(1, min(8, (os.cpu_count() or 2) // 2)),
+        help="parallel workers (default: min(8, ncpu/2))",
+    )
+    parser.add_argument("-n", "--dry-run", action="store_true", help="no local writes")
+    parser.add_argument(
+        "--skip-archived",
+        action="store_true",
+        help="exclude archived repositories",
+    )
+    parser.add_argument("-q", "--quiet", action="store_true", help="no progress lines")
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="also print up-to-date repositories",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=5000,
+        help="maximum repositories listed per owner (default: 5000)",
+    )
+    return parser
+
+
+def plan_repositories(args: argparse.Namespace) -> list[Repo]:
+    if args.jobs < 1:
+        die("--jobs must be >= 1")
+    if args.limit < 1:
+        die("--limit must be >= 1")
+    if not args.host.strip():
+        die("--host must not be empty")
+    host = args.host.strip()
+
+    repo_filter = parse_filter(args.filter)
+    if args.skip_archived:
+        if repo_filter.archived is True:
+            die("--skip-archived conflicts with archived:true")
+        repo_filter.archived = False
+
+    if args.older_than_months is not None:
+        if args.older_than_months < 0:
+            die("--older-than-months must be >= 0")
+        cutoff = months_ago(dt.date.today(), args.older_than_months)
+        add_pushed(repo_filter, "<", cutoff)
+
+    globs = args.glob
+    name_regex: re.Pattern[str] | None = None
+    if args.name_regex:
+        try:
+            name_regex = re.compile(args.name_regex)
+        except re.error as exc:
+            die(f"--name-regex: {exc}")
+
+    owner = args.owner
+    refs: list[str] = []
+    if owner and "/" in owner:
+        refs.append(owner)
+        owner = None
+    refs.extend(args.names)
+    refs.extend(args.repo)
+    if args.repo_file:
+        refs.extend(read_repo_file(args.repo_file))
+
+    owners: list[str] = []
+    if owner:
+        validate_name(owner, "owner")
+        owners.append(owner)
+    owners.extend(repo_filter.owners)
+
+    default_owner = owners[0] if len(owners) == 1 else None
+    wanted: set[tuple[str, str]] = set()
+    for ref in refs:
+        wanted.add(split_ref(ref, default_owner))
+    for ref_owner, _ in wanted:
+        if ref_owner not in owners:
+            owners.append(ref_owner)
+
+    if not owners:
+        die("an owner is required (positional argument, owner: filter, or owner/name)")
+
+    root = args.root.expanduser()
+    if not root.is_dir():
+        die(f"--root is not a directory: {root}")
+
+    env = child_env(host)
+    check_auth(host, env)
+    if wanted and len(wanted) <= PER_REPO_FETCH_LIMIT:
+        repos = fetch_repos(host, sorted(wanted), env, args.jobs)
+    else:
+        repos = list_repos(host, owners, args.limit, env)
+        if wanted:
+            by_slug = {(repo.owner, repo.name): repo for repo in repos}
+            missing = sorted(f"{o}/{n}" for o, n in wanted if (o, n) not in by_slug)
+            if missing:
+                die(f"repositories not found or not accessible: {', '.join(missing)}")
+            repos = [by_slug[key] for key in wanted]
+
+    selected = [
+        repo
+        for repo in repos
+        if repo_filter.matches(repo)
+        and (not globs or any(fnmatch.fnmatchcase(repo.name, g) for g in globs))
+        and (name_regex is None or name_regex.search(repo.name) is not None)
+    ]
+
+    if not selected:
+        die("no repositories matched")
+
+    duplicates = [
+        name for name, count in Counter(r.name for r in selected).items() if count > 1
+    ]
+    if duplicates:
+        die(
+            "multiple owners provide repositories with the same name: "
+            + ", ".join(sorted(duplicates))
+            + " (use separate --root directories)"
+        )
+
+    return sorted(selected, key=lambda repo: (repo.owner, repo.name))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    started = time.monotonic()
+
+    try:
+        repos = plan_repositories(args)
+        root = args.root.expanduser()
+        host = args.host.strip()
+        env = child_env(host)
+
+        print(
+            f"Syncing {len(repos)} repositories into {root} "
+            f"(host={host}, jobs={args.jobs}{', dry-run' if args.dry_run else ''})",
+            file=sys.stderr,
+        )
+
+        results: list[Result] = []
+        lock = threading.Lock()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            futures = {
+                pool.submit(
+                    sync_repo,
+                    repo,
+                    root,
+                    host,
+                    args.dry_run,
+                    env,
+                ): repo
+                for repo in repos
+            }
+            for future in concurrent.futures.as_completed(futures):
+                repo = futures[future]
+                try:
+                    result = future.result()
+                except Exception as exc:  # noqa: BLE001 - one repo must not kill the run
+                    result = Result(
+                        "FAIL_SYNC", repo.slug, f"{type(exc).__name__}: {exc}"
+                    )
+                results.append(result)
+                emit(result, args.quiet, args.verbose, lock)
+
+        counts = Counter(result.status for result in results)
+        order = {status: index for index, status in enumerate(STATUS_ORDER)}
+        print(f"\nSummary ({time.monotonic() - started:.1f}s):")
+        for status, count in sorted(
+            counts.items(), key=lambda item: (order.get(item[0], len(order)), item[0])
+        ):
+            print(f"  {status:<18} {count}")
+
+        failed = sorted(
+            (r for r in results if r.status in HARD_FAILURES),
+            key=lambda r: (order.get(r.status, len(order)), r.name),
+        )
+        for result in failed:
+            print(f"FAILED {result.status:<16} {result.name}: {result.detail}")
+
+        changed = sorted(
+            (r for r in results if r.status in CHANGES),
+            key=lambda r: (order.get(r.status, len(order)), r.name),
+        )
+        for result in changed:
+            suffix = f" ({result.detail})" if result.detail else ""
+            print(f"{result.status:<16} {result.name}{suffix}")
+
+        warnings = sorted(
+            (r for r in results if r.status in WARNINGS),
+            key=lambda r: (order.get(r.status, len(order)), r.name),
+        )
+        for result in warnings:
+            print(f"WARN   {result.status:<16} {result.name}: {result.detail}")
+
+        if failed:
+            print(f"\n{len(failed)} repositories failed.", file=sys.stderr)
+            return 1
+        print("\nDone.")
+        return 0
+    except SyncError as exc:
+        print(f"{PROG}: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print(f"{PROG}: interrupted", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())
