@@ -1,6 +1,6 @@
 ---
 name: showme
-description: Explains the current topic as a rich HTML visualization in terminal-browser. Use ONLY for /showme or when the user explicitly asks to see, visualize, diagram, visually compare, 図解, or 可視化 the current topic.
+description: Explains the current topic as a rich HTML visualization in terminal-browser. Use ONLY for the exact command /showme or when the user explicitly asks for an HTML, rich, or browser visualization. Never use for near-miss commands, plain text, or terminal-only output; use ascii-explain instead.
 ---
 
 # Showme

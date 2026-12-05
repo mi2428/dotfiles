@@ -445,12 +445,14 @@ in
 
   home = {
     file = {
+      ".agents/skills/ascii-explain" = mkLink ../../files/agents/skills/ascii-explain;
       ".agents/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
       ".agents/skills/obsidian-export" = mkLink obsidianExportSkill;
       ".agents/skills/showme" = mkLink showmeSkill;
       ".agents/skills/pr-review" = mkLink ../../files/agents/skills/pr-review;
       ".agents/skills/repo-qa" = mkLink ../../files/agents/skills/repo-qa;
       ".agents/skills/omo-watch" = mkLink omoWatchSkill;
+      ".agents/commands/showme.md" = mkLink ../../files/config/opencode/commands/showme.md;
       ".claude/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
     };
 
