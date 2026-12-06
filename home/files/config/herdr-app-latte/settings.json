@@ -11,6 +11,9 @@
   "terminal_scroll_speed": 1,
   "minimum_contrast": 1,
   "font": "Summer Ghost",
-  "font_size": 16,
-  "ui_font": "Summer Ghost"
+  "font_size": 14,
+  "ui_font": "SF Pro Text",
+  "font_weight": 500,
+  "font_weight_bold": 700,
+  "pane_scrollbars": false
 }
