@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+profile=${HERDR_APP_LATTE_HOME:-"$HOME/.config/herdr-app-latte"}
+export HERDR_APP_HOME="$profile"
+
+app=${HERDR_APP_BIN:-}
+if [ -z "$app" ]; then
+    app=$(command -v herdr-app || true)
+fi
+if [ -z "$app" ] && [ -x "$HOME/Applications/Herdr.app/Contents/MacOS/Herdr" ]; then
+    app="$HOME/Applications/Herdr.app/Contents/MacOS/Herdr"
+fi
+if [ -z "$app" ] && [ -x "/Applications/Herdr.app/Contents/MacOS/Herdr" ]; then
+    app="/Applications/Herdr.app/Contents/MacOS/Herdr"
+fi
+if [ -z "$app" ] || [ ! -x "$app" ]; then
+    printf '%s\n' 'herdr-app-latte: herdr-app is not installed; install Herdr for macOS first' >&2
+    exit 127
+fi
+
+exec "$app" "$@"

@@ -2,6 +2,7 @@
   imports = [
     ../profiles/base.nix
     ../profiles/os/macos.nix
+    ../modules/programs/herdr-app.nix
   ];
 
   home.username = userName;

@@ -85,5 +85,17 @@ if command -v herdr >/dev/null 2>&1; then
     herdr config check >/dev/null 2>&1 || fail 'Herdr config is invalid'
 fi
 
+if [ "$(uname -s)" = Darwin ]; then
+    latte_home="$HOME/.config/herdr-app-latte"
+    command -v herdr-app-latte >/dev/null 2>&1 || fail 'herdr-app-latte is not installed'
+    [ -f "$latte_home/settings.json" ] || fail 'Herdr Latte settings are missing'
+    jq -e '.appearance == "light" and .theme == "catppuccin-latte"' "$latte_home/settings.json" >/dev/null ||
+        fail 'Herdr Latte profile is not selected'
+    [ -f "$latte_home/themes/catppuccin-latte.json" ] || fail 'Herdr Latte theme is missing'
+    jq -e '(.ansi | length) == 16 and (.background | type) == "string"' \
+        "$latte_home/themes/catppuccin-latte.json" >/dev/null ||
+        fail 'Herdr Latte theme is invalid'
+fi
+
 [ "$errors" -eq 0 ] || exit 1
 printf '%s\n' 'AI stack check passed.'
