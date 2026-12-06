@@ -18,12 +18,16 @@ in
       source + /themes/catppuccin-latte-mauve.json;
   };
 
-  # OMP locks and atomically rewrites config.yml. Keep it writable, not a store link.
-  # Declarative defaults replace interactive changes on each activation.
+  # OMP rewrites config.yml and migrates keybindings.yml. Keep them writable,
+  # not store links. Declarative defaults replace interactive changes on each
+  # activation.
   home.activation.installOmpConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     agent_dir="${config.home.homeDirectory}/.omp/agent"
     config_tmp=$(mktemp "$agent_dir/config.yml.XXXXXX")
     install -m 0600 ${source}/config.yml "$config_tmp"
     mv -f "$config_tmp" "$agent_dir/config.yml"
+    keybindings_tmp=$(mktemp "$agent_dir/keybindings.yml.XXXXXX")
+    install -m 0600 ${source}/keybindings.yml "$keybindings_tmp"
+    mv -f "$keybindings_tmp" "$agent_dir/keybindings.yml"
   '';
 }
