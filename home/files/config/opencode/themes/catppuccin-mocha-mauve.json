@@ -265,8 +265,8 @@
     ],
     "text": {
       "base": "#4c4f69",
-      "muted": "#5c5f77",
-      "faint": "#7c7f93",
+      "muted": "#6c6f85",
+      "faint": "#9ca0b0",
       "action": {
         "primary": {
           "base": "#4c4f69",
@@ -275,7 +275,7 @@
           "$selected": "#8839ef"
         },
         "secondary": {
-          "base": "#5c5f77",
+          "base": "#6c6f85",
           "$hovered": "#4c4f69"
         },
         "destructive": {
@@ -344,7 +344,7 @@
       }
     },
     "border": {
-      "base": "#bcc0cc"
+      "base": "#9ca0b0"
     },
     "scrollbar": {
       "base": "#bcc0cc"
@@ -353,7 +353,7 @@
       "text": {
         "added": "#40a02b",
         "removed": "#d20f39",
-        "context": "#7c7f93",
+        "context": "#6c6f85",
         "hunkHeader": "#fe640b"
       },
       "background": {
@@ -374,31 +374,31 @@
       }
     },
     "syntax": {
-      "comment": "$hue.gray.400",
-      "keyword": "$hue.purple.200",
-      "function": "$hue.blue.200",
-      "variable": "$hue.red.200",
-      "string": "$hue.green.200",
-      "number": "$hue.orange.200",
-      "type": "$hue.yellow.200",
-      "operator": "$hue.cyan.200",
-      "punctuation": "$hue.gray.200"
+      "comment": "#40a02b",
+      "keyword": "#209fb5",
+      "function": "#df8e1d",
+      "variable": "#04a5e5",
+      "string": "#fe640b",
+      "number": "#40a02b",
+      "type": "#179299",
+      "operator": "#4c4f69",
+      "punctuation": "#4c4f69"
     },
     "markdown": {
-      "text": "$hue.gray.200",
-      "heading": "$hue.purple.200",
-      "link": "$hue.blue.200",
-      "linkText": "$hue.cyan.100",
-      "code": "$hue.green.200",
-      "blockQuote": "$hue.yellow.200",
-      "emphasis": "$hue.yellow.200",
-      "strong": "$hue.orange.200",
-      "horizontalRule": "$hue.gray.300",
-      "listItem": "$hue.blue.200",
-      "listEnumeration": "$hue.cyan.100",
-      "image": "$hue.blue.200",
-      "imageText": "$hue.cyan.100",
-      "codeBlock": "$hue.gray.200"
+      "text": "$text.base",
+      "heading": "#fe640b",
+      "link": "#6c6f85",
+      "linkText": "#1e66f5",
+      "code": "#ea76cb",
+      "blockQuote": "#6c6f85",
+      "emphasis": "#ea76cb",
+      "strong": "#ea76cb",
+      "horizontalRule": "#9ca0b0",
+      "listItem": "#fe640b",
+      "listEnumeration": "#fe640b",
+      "image": "#1e66f5",
+      "imageText": "#6c6f85",
+      "codeBlock": "#04a5e5"
     },
     "@dialog": {
       "background": {
