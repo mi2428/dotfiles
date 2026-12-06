@@ -3,6 +3,7 @@ set -eu
 
 profile=${HERDR_APP_LATTE_HOME:-"$HOME/.config/herdr-app-latte"}
 export HERDR_APP_HOME="$profile"
+export DOTFILES_CATPPUCCIN_FLAVOUR=latte
 
 app=${HERDR_APP_BIN:-}
 if [ -z "$app" ]; then

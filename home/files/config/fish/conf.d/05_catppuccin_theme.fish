@@ -1,3 +1,14 @@
+# Herdr app terminals are launched by herdr-core and inherit TERM_PROGRAM
+# from the outer terminal (often ghostty), without HERDR_ENV. Herdr TUI
+# terminals do set HERDR_ENV, so this condition targets the app only.
+if not set -q HERDR_ENV
+    set -l __dotfiles_parent_pid (ps -o ppid= -p $fish_pid 2>/dev/null | string trim)
+    set -l __dotfiles_parent_comm (ps -o comm= -p $__dotfiles_parent_pid 2>/dev/null | string trim)
+    if string match -q '*herdr-core*' -- $__dotfiles_parent_comm
+        set -gx DOTFILES_CATPPUCCIN_FLAVOUR latte
+    end
+end
+
 # Prefer a flavour exported by the terminal, such as Ghostty's per-instance
 # `env` setting. Otherwise classify the terminal background with OSC 11. Keep
 # Mocha as the dark default when the terminal cannot be queried.
