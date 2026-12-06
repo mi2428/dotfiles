@@ -46,8 +46,8 @@ font-codepoint-map = U+2500-U+259F=Summer Ghost
 # font-family-bold-italic = PlemolJP Console
 font-style = Regular
 font-style-bold = Bold
-font-style-italic = Italic
-font-style-bold-italic = Bold Italic
+font-style-italic = false
+font-style-bold-italic = Bold
 font-synthetic-style = false
 font-feature = -calt, -liga, -dlig
 font-size = 12
