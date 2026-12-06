@@ -25,6 +25,8 @@ let
   slimOpenAIModels = openAIModels // {
     "gpt-5.6-terra".settings.reasoningEffort = "xhigh";
   };
+  defaultSakuraProvider = if hostName == "macos-work" then "sakura-work" else "sakura";
+  gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
 
   # OpenCode variants must match the gateway's accepted reasoning_effort
   # values. DeepSeek rejects minimal and medium, so alias them to low and high.
@@ -64,11 +66,11 @@ let
       output = 32768;
     };
   };
-  sakuraProvider = {
+  mkSakuraProvider = name: baseURL: {
     package = "@opencode/ai/providers/openai-compatible";
-    name = "Sakura";
+    inherit name;
     settings = {
-      baseURL = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
+      inherit baseURL;
       timeout = false;
       headerTimeout = false;
       chunkTimeout = false;
@@ -89,7 +91,9 @@ let
 
   mkProviders = models: {
     openai = { inherit models; };
-    sakura = sakuraProvider;
+    sakura = mkSakuraProvider "Sakura" "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1";
+  } // lib.optionalAttrs (hostName == "macos-work") {
+    sakura-work = mkSakuraProvider "Sakura Work" gatewayUrl;
   };
 
   commonPermissions = [
@@ -147,6 +151,7 @@ let
 
   commonOpenCodeConfig = {
     "$schema" = "https://opencode.ai/config.json";
+    model = "${defaultSakuraProvider}/preview/GLM-5.3-Flash";
     plugins = [ ];
     update = "disable";
     share = "disabled";

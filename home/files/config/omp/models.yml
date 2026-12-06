@@ -3,7 +3,7 @@ providers:
     baseUrl: https://sakura-ai-engine-gateway.tailef845a.ts.net/v1
     api: openai-completions
     auth: none
-    models:
+    models: &sakuraModels
       - id: preview/DeepSeek-V4.1-Flash-1017
         name: Sakura DeepSeek V4.1 Flash 1017
         reasoning: true
@@ -28,3 +28,8 @@ providers:
           maxTokensField: max_tokens
           streamFirstEventTimeoutMs: 0
           streamIdleTimeoutMs: 0
+  sakura-work:
+    baseUrl: https://sakura-ai-engine-gateway.tailef845a.ts.net/v1
+    api: openai-completions
+    auth: none
+    models: *sakuraModels

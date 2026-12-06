@@ -11,6 +11,7 @@ modelRoles:
   widget: sakura/preview/DeepSeek-V4.1-Flash-1017
 enabledModels:
   - sakura/preview/DeepSeek-V4.1-Flash-1017
+  - sakura-work/preview/DeepSeek-V4.1-Flash-1017
 retry:
   modelFallback: false
   fallbackChains:

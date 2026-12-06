@@ -5,11 +5,14 @@
   "defaultModel": "preview/GLM-5.3-Flash",
   "defaultThinkingLevel": "max",
   "modelThinkingLevels": {
-    "sakura/preview/DeepSeek-V4.1-Flash-1017": "high"
+    "sakura/preview/DeepSeek-V4.1-Flash-1017": "high",
+    "sakura-work/preview/DeepSeek-V4.1-Flash-1017": "high"
   },
   "enabledModels": [
     "sakura/preview/GLM-5.3-Flash",
-    "sakura/preview/DeepSeek-V4.1-Flash-1017"
+    "sakura/preview/DeepSeek-V4.1-Flash-1017",
+    "sakura-work/preview/GLM-5.3-Flash",
+    "sakura-work/preview/DeepSeek-V4.1-Flash-1017"
   ],
   "compaction": {
     "enabled": true,

@@ -1,0 +1,15 @@
+# One-shot all-role route to sakura; `/switch` only changes the active session model.
+modelRoles:
+  default: sakura/preview/DeepSeek-V4.1-Flash-1017
+  smol: sakura/preview/DeepSeek-V4.1-Flash-1017
+  slow: sakura/preview/DeepSeek-V4.1-Flash-1017
+  plan: sakura/preview/DeepSeek-V4.1-Flash-1017
+  task: sakura/preview/DeepSeek-V4.1-Flash-1017
+  tiny: sakura/preview/DeepSeek-V4.1-Flash-1017
+  vision: sakura/preview/DeepSeek-V4.1-Flash-1017
+  commit: sakura/preview/DeepSeek-V4.1-Flash-1017
+  judge: sakura/preview/DeepSeek-V4.1-Flash-1017
+  widget: sakura/preview/DeepSeek-V4.1-Flash-1017
+enabledModels:
+  - sakura/preview/DeepSeek-V4.1-Flash-1017
+  - sakura-work/preview/DeepSeek-V4.1-Flash-1017
