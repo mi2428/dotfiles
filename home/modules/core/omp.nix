@@ -10,8 +10,21 @@ let
     [ "  sakura-work:\n    baseUrl: ${gatewayUrl}" ]
     modelSource;
   configParts = lib.splitString "enabledModels:\n" (builtins.readFile (source + /config.yml));
+  defaultRole =
+    if hostName == "macos-work"
+    then "github-copilot/gpt-6-luna:high"
+    else "${defaultProvider}/preview/DeepSeek-V4.1-Flash-1017";
+  rolesConfig = lib.concatStringsSep "\n" (map
+    (line:
+      if hostName == "macos-work" && lib.hasPrefix "  default: " line
+      then "  default: ${defaultRole}"
+      else line)
+    (lib.splitString "\n" (lib.replaceStrings
+      [ "sakura/" ]
+      [ "${defaultProvider}/" ]
+      (builtins.head configParts))));
   defaultConfig = pkgs.writeText "omp-config.yml" (lib.concatStrings [
-    (lib.replaceStrings [ "sakura/" ] [ "${defaultProvider}/" ] (builtins.head configParts))
+    rolesConfig
     "enabledModels:\n"
     (lib.concatStrings (lib.drop 1 configParts))
   ]);
