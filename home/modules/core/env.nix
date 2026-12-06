@@ -23,8 +23,8 @@ _: {
     LC_ALL = "en_US.UTF-8";
     LC_CTYPE = "en_US.UTF-8";
     LESS = "-g -i -M -R -S -W -z-4 -x4";
-    NOTES_DIR = "$HOME/notes";
-    NOTES_DIRECTORY = "$HOME/notes";
+    NOTES_DIR = "$HOME/brain";
+    NOTES_DIRECTORY = "$HOME/brain";
     PAGER = "less";
     PROMPT_SEVERITY = "0";
     TRASHBIN = "$HOME/.trash";

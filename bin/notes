@@ -2,7 +2,7 @@
 set -euo pipefail
 
 matched_notes=()
-notes_dir="${NOTES_DIR:-$HOME/notes}"
+notes_dir="${NOTES_DIR:-$HOME/brain}"
 quicknote_format="quicknote-%Y-%m-%d-%H%M"
 note_ext="md"
 basename_cmd="$(basename "$0")"

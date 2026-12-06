@@ -31,8 +31,8 @@ if test (count $__dotfiles_herdr_variables) -gt 0; and not __dotfiles_is_inside_
 end
 functions -e __dotfiles_is_inside_herdr
 
-set -gx NOTES_DIR $HOME/notes
-set -gx NOTES_DIRECTORY $HOME/notes
+set -gx NOTES_DIR $HOME/brain
+set -gx NOTES_DIRECTORY $HOME/brain
 set -gx LANG en_US.UTF-8
 set -gx LANGUAGE $LANG
 set -gx LC_CTYPE $LANG
