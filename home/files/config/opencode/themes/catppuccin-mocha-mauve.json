@@ -385,7 +385,7 @@
       "punctuation": "#4c4f69"
     },
     "markdown": {
-      "text": "$text.base",
+      "text": "#4c4f69",
       "heading": "#fe640b",
       "link": "#6c6f85",
       "linkText": "#1e66f5",
