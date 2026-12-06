@@ -98,10 +98,12 @@ last path is the bundled shim (`bin/hc` in this skill), which translates:
 | `hc send` | `herdr pane send-text` + `send-keys enter` |
 | `hc keys` | `herdr pane send-keys` |
 
-The shim delegates to a real `hc` found later in `PATH`, so it is safe on a
-host that has both. herdr 0.9 does not list omo as an agent kind, so the shim
-attributes a pane to omo from the foreground argv (`omo-ai` plus
-`senpi/dist/bundle/cli.js`) and derives `working`/`idle` from the visible
+The shim delegates to a real hc-protocol CLI found later in `PATH` (`hc`, or
+`herdr-core`, which ships the same CLI under its own binary name), so it is
+safe on a host that has both. Without `herdr-core` installed it keeps the
+herdr 0.9 pane translation below. herdr 0.9 does not list omo as an agent
+kind, so the shim attributes a pane to omo from the foreground argv (`omo-ai`
+plus `senpi/dist/bundle/cli.js`) and derives `working`/`idle` from the visible
 footer (`Working (` / `esc to interrupt`). Treat stall decisions on herdr 0.9
 hosts as heuristic. The shim prefers the `senpi/dist/bundle/cli.js` process
 over plugin helper processes such as the ast-grep MCP, so recovery kills the

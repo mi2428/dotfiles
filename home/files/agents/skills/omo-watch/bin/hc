@@ -114,15 +114,20 @@ def record(pane: dict, info: dict | None = None) -> dict:
 
 
 def find_real_hc() -> str | None:
-    """Return a real ``hc`` from PATH, skipping this shim."""
+    """Return a real hc-protocol CLI from PATH, skipping this shim.
+
+    herdr-core ships the canonical ``hc`` protocol under its own binary name,
+    so accept ``herdr-core`` as well. Without it the shim shadows the real CLI
+    on hosts with the Herdr app installed and cannot resolve ``tNN`` terminals.
+    """
     me = os.path.realpath(__file__)
     for directory in os.environ.get("PATH", "").split(os.pathsep):
-        candidate = os.path.join(directory, "hc")
-        real = os.path.realpath(candidate)
-        if real == me:
-            continue
-        if os.path.isfile(real) and os.access(real, os.X_OK):
-            return real
+        for name in ("hc", "herdr-core"):
+            real = os.path.realpath(os.path.join(directory, name))
+            if real == me:
+                continue
+            if os.path.isfile(real) and os.access(real, os.X_OK):
+                return real
     return None
 
 
