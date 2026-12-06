@@ -12,6 +12,9 @@ modelRoles:
 enabledModels:
   - sakura/preview/DeepSeek-V4.1-Flash-1017
   - sakura-work/preview/DeepSeek-V4.1-Flash-1017
+  - github-copilot/*
+modelProviderOrder:
+  - github-copilot
 retry:
   modelFallback: false
   fallbackChains:
