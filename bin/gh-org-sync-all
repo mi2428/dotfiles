@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Sync (clone / fast-forward) every repository of every organization on a
+# GitHub host, keeping one gh-org-sync root per organization:
+#
+#     <root>/<org>/<repo>
+#
+# Usage: gh-org-sync-all [--host HOST] [--root DIR] [-P ORG_JOBS] [-j REPO_JOBS]
+#                        [-n] [ORG ...]
+#
+#   ORG...   restrict to these organizations (default: all orgs on the host)
+#   --host   GitHub host (default: $GH_HOST or github.com)
+#   --root   parent directory for per-org roots. Default: ~/io/<label> for
+#            hosts of the form github.<label>.<tld>, otherwise the current
+#            directory.
+#   -P N     organizations processed in parallel (default: 4)
+#   -j N     gh-org-sync worker threads per organization (default: 4)
+#   -n       dry-run: gh-org-sync performs no local writes. The per-org root
+#            directories are still created (empty) so that existing worktrees
+#            are compared against their real locations.
+#
+# Organizations with no repositories visible to the authenticated account are
+# reported as "no visible repositories" and are not treated as failures.
+#
+# Unless GIT_SSH_COMMAND is already set, SSH connections are multiplexed
+# (ControlMaster/ControlPersist) so the thousands of per-repo git operations
+# reuse a single connection per host.
+
+set -euo pipefail
+
+PROG=gh-org-sync-all
+HOST=${GH_HOST:-github.com}
+ROOT=
+ROOT_GIVEN=0
+ORG_JOBS=4
+REPO_JOBS=4
+DRY_RUN=0
+
+usage() {
+  grep '^#' "$0" | cut -c3- | sed '/^$/d'
+  exit 0
+}
+
+org_args=()
+while (($#)); do
+  case $1 in
+    --host) HOST=$2; shift 2 ;;
+    --root) ROOT=$2; ROOT_GIVEN=1; shift 2 ;;
+    -P) ORG_JOBS=$2; shift 2 ;;
+    -j) REPO_JOBS=$2; shift 2 ;;
+    -n | --dry-run) DRY_RUN=1; shift ;;
+    -h | --help) usage ;;
+    --) shift; org_args+=("$@"); break ;;
+    -*) printf '%s: unknown option: %s\n' "$PROG" "$1" >&2; exit 2 ;;
+    *) org_args+=("$1"); shift ;;
+  esac
+done
+
+((ORG_JOBS >= 1)) || { printf '%s: -P must be >= 1\n' "$PROG" >&2; exit 2; }
+((REPO_JOBS >= 1)) || { printf '%s: -j must be >= 1\n' "$PROG" >&2; exit 2; }
+
+if ((ROOT_GIVEN == 0)); then
+  case $HOST in
+    github.com) ROOT=$PWD ;;
+    github.*.*)
+      label=${HOST#github.} # e.g. github.<label>.<tld> -> <label>.<tld>
+      ROOT=$HOME/io/${label%%.*}
+      ;;
+    *) ROOT=$PWD ;;
+  esac
+fi
+
+if ((${#org_args[@]})); then
+  orgs=("${org_args[@]}")
+else
+  orgs=($(gh api --paginate organizations --jq '.[].login' | sort))
+fi
+((${#orgs[@]})) || {
+  printf '%s: no organizations found on %s\n' "$PROG" "$HOST" >&2
+  exit 2
+}
+
+export SYNC_HOST=$HOST SYNC_ROOT=$ROOT SYNC_JOBS=$REPO_JOBS SYNC_DRY=$DRY_RUN
+if [[ -z ${GIT_SSH_COMMAND:-} ]]; then
+  export GIT_SSH_COMMAND="ssh -o ControlMaster=auto -o ControlPath=${TMPDIR:-/tmp}/gh-org-sync-ssh-%r@%h-%p -o ControlPersist=900"
+fi
+status_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-org-sync-all.XXXXXX")
+export SYNC_STATUS=$status_dir
+trap 'rm -rf "$status_dir"' EXIT
+
+# Per-organization worker, executed via xargs. Always exits 0; the real exit
+# status is recorded in $SYNC_STATUS/<org> for the aggregate summary.
+worker='
+set -o pipefail
+org="$1"
+root="$SYNC_ROOT/$org"
+mkdir -p "$root" || { echo 1 > "$SYNC_STATUS/$org"; exit 0; }
+args=(gh-org-sync "$org" --host "$SYNC_HOST" --root "$root" -j "$SYNC_JOBS")
+[[ "$SYNC_DRY" == 1 ]] && args+=(-n)
+rc=0
+out=$("${args[@]}" 2>&1) || rc=$?
+if [[ $rc == 2 ]] && grep -q "no repositories matched" <<<"$out"; then
+  printf "[%s] no visible repositories\n" "$org"
+  echo 0 > "$SYNC_STATUS/$org"
+else
+  printf "%s\n" "$out" | sed "s/^/[$org] /"
+  echo "$rc" > "$SYNC_STATUS/$org"
+fi
+exit 0
+'
+
+mode=sync
+[[ $DRY_RUN == 1 ]] && mode='dry-run'
+printf '%s: %d organizations, host=%s, root=%s, -P %s, -j %s (%s)\n' \
+  "$PROG" "${#orgs[@]}" "$HOST" "$ROOT" "$ORG_JOBS" "$REPO_JOBS" "$mode" >&2
+
+printf '%s\n' "${orgs[@]}" | xargs -P "$ORG_JOBS" -n 1 bash -c "$worker" _
+
+failures=()
+reported=0
+while IFS= read -r f; do
+  org=${f##*/}
+  rc=$(cat "$f")
+  if [[ $rc != 0 ]]; then
+    failures+=("$org (rc=$rc)")
+  fi
+  reported=$((reported + 1))
+done < <(find "$status_dir" -type f)
+
+if ((reported != ${#orgs[@]})); then
+  printf '%s: warning: only %d/%d organizations reported a status\n' \
+    "$PROG" "$reported" "${#orgs[@]}" >&2
+fi
+
+if ((${#failures[@]})); then
+  printf '%s: %d organization(s) failed: %s\n' \
+    "$PROG" "${#failures[@]}" "${failures[*]}" >&2
+  exit 1
+fi
+
+printf '%s: all %d organizations processed.\n' "$PROG" "${#orgs[@]}"
