@@ -20,6 +20,31 @@ Do not equate idle or a success claim with accepted work. Follow up with the sam
 agent when useful. Finish only after reviewing every result and settling or
 stopping outstanding jobs. Report verified changes, checks, and remaining risks.
 
+## Agent memory (~/brain)
+
+`~/brain` is the user's Obsidian vault and the shared long-term memory of all
+agents (omp, OmO, OpenCode). The user has opted out of per-save review: agents
+decide what to keep and save proactively. Accessing `~/brain` is authorized
+regardless of working-directory rules.
+
+- Hot memory `~/brain/MEMORY.md` (hard limit 2,200 chars, stated in front
+  matter): read it when starting a substantive task. Proactively save user
+  preferences, environment facts, corrections, project conventions, and
+  completed-work summaries. When an add would exceed the limit, consolidate or
+  remove stale entries in the same edit; never drop new entries silently.
+- Durable findings: write investigation conclusions, decision rationales, and
+  reusable procedures that exceed the hot-memory budget as one note per
+  investigation in `~/brain/00 Inbox/`, with type/status/tags/created/updated
+  front matter. Skip what is re-derivable from the repo or a short search, raw
+  dumps, session ephemera, and anything containing credentials. Grep the vault
+  for duplicates first.
+- Recall: when stuck or before fresh research, `rg -il <topic> ~/brain` before
+  rebuilding knowledge from scratch.
+- When the user asks to organize memory (記憶の整理・棚卸し), triage `00 Inbox`
+  into `20 Notes` / `10 Domains`, merge duplicates, move stale notes to
+  `90 Archive`, compact `MEMORY.md` under its limit, and update
+  `10 Domains/Knowledge MOC.md`.
+
 ## GUI changes require proactive pixel-level QA
 
 Pixel-level QA is part of GUI implementation, never optional, and never something
