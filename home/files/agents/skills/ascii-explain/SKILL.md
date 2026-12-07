@@ -12,8 +12,9 @@ complete after being copied into a log or a terminal without a renderer.
 
 - Read the relevant code before drawing. Every node, edge, and label comes
   from the source or the conversation; never invent names.
-- Emit ASCII only: no HTML, SVG, mermaid, images, ANSI color, or Unicode
-  box-drawing. Never split a pane or open a browser.
+- Emit terminal text only: no HTML, SVG, mermaid, images, or ANSI color. Draw
+  boxes with Unicode box-drawing characters (┌ ─ ┐ │ └ ┘ ┬ ┴). Never split a
+  pane or open a browser.
 - Write no files. The diagram lives in the chat reply.
 - One idea per diagram. Split the explanation instead of shrinking the text.
 
@@ -30,7 +31,9 @@ complete after being copied into a log or a terminal without a renderer.
 
 - Target 80 columns. If `COLUMNS` is set, use `min(COLUMNS - 4, 100)`.
   Verify the longest line before sending and reflow anything wider.
-- Use only `+ - | = > < ^ v [ ] ( ) / \` plus `->`, `<-`, `=>`, `-->`.
+- Use Unicode box-drawing (┌ ─ ┐ │ └ ┘ ┬ ┴ ├ ┤ ┼) for boxes plus ASCII
+  `^ v [ ] ( ) / \`, `->`, `<-`, `=>`, `-->`. Pad by display width: CJK is
+  2 cells, box-drawing is 1.
 - Indent two spaces per depth. Bias vertical: wide horizontal flows wrap
   poorly.
 - Label each edge with the condition, argument, or event that triggers it.

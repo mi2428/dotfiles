@@ -26,8 +26,12 @@ Never split a pane or write an HTML file in terminal mode.
 
 - Read the relevant code first. Every node, edge, and label comes from the
   source or the conversation; never invent names.
-- Emit ASCII only: no HTML, SVG, mermaid, images, ANSI color, or Unicode
-  box-drawing.
+- Emit terminal text only: no HTML, SVG, mermaid, images, or ANSI color. Draw
+  boxes and connectors with Unicode box-drawing characters (┌ ─ ┐ │ └ ┘ ┬ ┴
+  ├ ┤ ┼) so lines join seamlessly.
+- Align by display width: box-drawing and ASCII are 1 cell, CJK is 2 cells;
+  pad content accordingly and keep junction marks (┬ ┴ ┼) on pure
+  box-drawing lines.
 - Target 80 columns. If `COLUMNS` is set, use `min(COLUMNS - 4, 100)`.
 - Start with a one-line title, put the diagram in a fenced `text` block, and add
   at most three bullets for behaviour the diagram cannot show. Never repeat the
