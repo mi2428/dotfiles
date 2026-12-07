@@ -4,6 +4,27 @@ providers:
     api: openai-completions
     auth: none
     models: &sakuraModels
+      - id: preview/GLM-5.3-Flash
+        name: Sakura GLM-5.3-Flash
+        reasoning: true
+        input: [text, image]
+        imageCountBudget: 3
+        # Sakura AI Engine limits match DeepSeek's: 1,048,575 context,
+        # max_tokens <= 32,000, and input tokens + max_tokens <= context.
+        contextWindow: 1048575
+        maxTokens: 32000
+        # The gateway accepts every reasoning_effort value for GLM.
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, xhigh, max]
+        compat:
+          supportsReasoningParams: true
+          supportsSamplingParams: false
+          reasoningContentField: reasoning
+          requiresReasoningContentForToolCalls: true
+          maxTokensField: max_tokens
+          streamFirstEventTimeoutMs: 0
+          streamIdleTimeoutMs: 0
       - id: preview/DeepSeek-V4.1-Flash-1017
         name: Sakura DeepSeek V4.1 Flash 1017
         reasoning: true

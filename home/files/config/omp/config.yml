@@ -1,5 +1,5 @@
 modelRoles:
-  default: sakura/preview/DeepSeek-V4.1-Flash-1017
+  default: sakura-work/preview/GLM-5.3-Flash
   smol: sakura/preview/DeepSeek-V4.1-Flash-1017
   slow: sakura/preview/DeepSeek-V4.1-Flash-1017
   plan: sakura/preview/DeepSeek-V4.1-Flash-1017
@@ -10,7 +10,9 @@ modelRoles:
   judge: sakura/preview/DeepSeek-V4.1-Flash-1017
   widget: sakura/preview/DeepSeek-V4.1-Flash-1017
 enabledModels:
+  - sakura/preview/GLM-5.3-Flash
   - sakura/preview/DeepSeek-V4.1-Flash-1017
+  - sakura-work/preview/GLM-5.3-Flash
   - sakura-work/preview/DeepSeek-V4.1-Flash-1017
   - github-copilot/*
 modelProviderOrder:
