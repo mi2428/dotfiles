@@ -1,71 +1,91 @@
 ---
 name: showme
-description: Explains the current topic from /showme or an explicit rich/HTML/browser request. Answers in terminal ASCII by default and creates an HTML artifact only when the user explicitly asks for an HTML report, a rich page, or a browser view. Never use for near-miss commands or plain-text-only requests; use ascii-explain instead.
+description: Explains the current topic for /showme or an explicit HTML, rich-report, or browser-view request. Uses terminal ASCII by default. Builds and opens an HTML artifact when the user asks for HTML or a rich page, splitting right inside Herdr. Saves every result to ~/brain when that vault exists. Never use for plain-text-only requests; use ascii-explain instead.
 ---
 
 # Showme
 
-Explain the current topic. Default to a terminal ASCII answer; build an HTML
-artifact only when the request explicitly asks for one.
+Produce one answer in the right medium, open HTML reports where the user can see them, and leave a durable Obsidian note.
 
-## Output mode
+## Hard requirements
 
-Pick exactly one mode from the user's own words:
+- Treat any explicit request for HTML, a report, a rich page, or a browser view as HTML mode.
+- In HTML mode, create the artifact and open it in terminal-browser.
+- Never replace an HTML request with a terminal-only explanation, a file path, or a promise to build it later.
+- Inside the `herdr` CLI (`HERDR_ENV=1` or `HERDR_PANE_ID` set), open the HTML artifact in a new right pane.
+- If `$HOME/brain` exists, write or update the Obsidian note before you reply.
+- If a required tool fails, still write the note and report the exact failure.
+- Do not install dependencies to satisfy this skill.
 
-1. **Terminal ASCII (default).** `/showme` alone or with a topic, plus ordinary
-   requests such as 「説明して」「図解して」. Answer in the chat reply. Write no
-   file, open no browser, emit no HTML.
-2. **HTML artifact.** Only on an explicit request for an HTML report/page, a
-   rich visualization, or a browser view: 「HTMLで」「HTMLレポート」
-   「リッチに」「ブラウザで見せて」, or an equivalent explicit phrase. "Make it
-   visual" alone is not enough.
+## Choose the mode
 
-Never split a pane or write an HTML file in terminal mode.
+| Request | Mode |
+|---|---|
+| `/showme`, `説明して`, `図解して`, another plain explanation | Terminal ASCII |
+| `HTMLで`, `HTMLレポート`, `リッチに`, `リッチなレポート`, `レポートにして`, `ブラウザで見せて` | HTML artifact |
+
+`リッチに` alone selects HTML mode.
+Do not infer HTML mode from a topic that merely feels visual.
+Do not ask which mode to use when one of the triggers is present.
 
 ## Terminal ASCII mode
 
-- Read the relevant code first. Every node, edge, and label comes from the
-  source or the conversation; never invent names.
-- Emit terminal text only: no HTML, SVG, mermaid, images, or ANSI color. Draw
-  boxes and connectors with Unicode box-drawing characters (┌ ─ ┐ │ └ ┘ ┬ ┴
-  ├ ┤ ┼) so lines join seamlessly.
-- Align by display width: box-drawing and ASCII are 1 cell, CJK is 2 cells;
-  pad content accordingly and keep junction marks (┬ ┴ ┼) on pure
-  box-drawing lines.
-- Target 80 columns. If `COLUMNS` is set, use `min(COLUMNS - 4, 100)`.
-- Start with a one-line title, put the diagram in a fenced `text` block, and add
-  at most three bullets for behaviour the diagram cannot show. Never repeat the
-  diagram in prose.
-- Choose the form that makes the point clearest:
-  1. Call tree for runtime nesting and call order.
-  2. Data flow for values, transforms, and their boundaries.
-  3. State machine for states, transitions, and guards.
-  4. Indented outline for ownership, layers, or files.
-  5. Sequence for time-ordered interaction between two or three actors.
-  6. Diff-style when what changes is the point.
-- Keep one idea per diagram. Stay within 24 lines and 15 nodes; collapse leaves
-  as `... (N more)` and continue in a second diagram.
+Read the relevant code first.
+Every node, edge, and label must come from the source or the conversation; never invent names.
+
+Emit terminal text only.
+Do not emit HTML, SVG, mermaid, images, ANSI color, or a browser pane.
+Draw boxes and connectors with Unicode box-drawing characters (`┌ ─ ┐ │ └ ┘ ┬ ┴ ├ ┤ ┼`) so lines join seamlessly.
+
+Align by display width: box-drawing and ASCII are one cell, CJK is two cells.
+Pad content accordingly and keep junction marks (`┬ ┴ ┼`) on pure box-drawing lines.
+
+Target 80 columns.
+When `COLUMNS` is set, use `min(COLUMNS - 4, 100)`.
+
+Start with a one-line title.
+Put the diagram in a fenced `text` block.
+Add at most three bullets for behaviour the diagram cannot show.
+Never repeat the diagram in prose.
+
+Choose the clearest form:
+1. Call tree for runtime nesting and call order.
+2. Data flow for values, transforms, and their boundaries.
+3. State machine for states, transitions, and guards.
+4. Indented outline for ownership, layers, or files.
+5. Sequence for time-ordered interaction between two or three actors.
+6. Diff-style when what changes is the point.
+
+Keep one idea per diagram.
+Stay within 24 lines and 15 nodes; collapse leaves as `... (N more)` and continue in a second diagram.
 
 ## HTML artifact mode
 
-Only when explicitly requested.
+The page is the report.
+Do not paste its body into chat and do not end with terminal prose instead of the artifact.
 
-### Flavour
+Pick a stable kebab-case slug from the topic.
+When `$HOME/brain` exists, write the page to `$HOME/brain/00 Inbox/showme-<slug>.html`.
+Otherwise write it under `${TMPDIR:-/tmp}/showme-<slug>.html`.
 
-The page must match the workspace theme. Read `DOTFILES_CATPPUCCIN_FLAVOUR` and
-accept `latte`, `frappe`, `macchiato`, or `mocha`; when it is unset or invalid,
-use `mocha`. Latte workspaces (`omp++ --light`, `omo --light`, and any pane
-started with a Latte terminal) export `latte`. Never hardcode Mocha.
+Use semantic HTML, inline CSS, and SVG where useful.
+Do not add dependencies, load remote scripts, or use external assets unless the user explicitly asks.
+Use real labels and data from the conversation.
+Give the page clear visual hierarchy, high contrast, responsive layout, and useful detail rather than a prose document placed in cards.
+Avoid animation unless motion is the topic.
 
-- `latte`: light page. Use `base #eff1f5` for the page background, `mantle
-  #e6e9ef`/`crust #dce0e8` for recessed surfaces, and dark text (`text #4c4f69`,
-  `subtext0 #6c6f85`). Do not declare `color-scheme: dark`.
-- `frappe`, `macchiato`, `mocha`: dark page using that flavour's base, mantle,
-  crust, and text.
+### Theme
+
+Match the workspace theme.
+Read `DOTFILES_CATPPUCCIN_FLAVOUR` and accept `latte`, `frappe`, `macchiato`, or `mocha`.
+When it is unset or invalid, use `mocha`.
+Latte workspaces (`omp++ --light`, `omo --light`, and any pane started with a Latte terminal) export `latte`.
+Never hardcode Mocha.
+For `latte`, do not declare `color-scheme: dark`.
 
 Apply the palette to the background, text, borders, code blocks, and diagrams.
-Keep contrast at least 4.5:1. Do not use `prefers-color-scheme` media queries:
-the flavour is fixed by the workspace, not by the viewer's OS.
+Keep contrast at least 4.5:1.
+Do not use `prefers-color-scheme` media queries; the flavour is fixed by the workspace, not by the viewer's OS.
 
 Core palette:
 
@@ -95,56 +115,79 @@ Accent palette:
 | mauve | #8839ef | #ca9ee6 | #c6a0f6 | #cba6f7 |
 | pink | #ea76cb | #f4b8e4 | #f5bde6 | #f5c2e7 |
 
-### Steps
+## Open the HTML artifact
 
-1. Create one polished, self-contained HTML artifact. Write it beside the
-   repository only when it is an intentional project deliverable; otherwise use
-   a temporary file under `${TMPDIR:-/tmp}`.
-2. Use semantic HTML, inline CSS, and SVG where useful. Do not add dependencies,
-   load remote scripts, or use external assets unless the user explicitly asks.
-3. Use real labels and data from the conversation. Give the page clear visual
-   hierarchy, high contrast, responsive layout, and useful detail rather than a
-   prose document placed in cards. Avoid animation unless motion is the topic.
-4. Open it beside the conversation with `terminal-browser`, even when an inline
-   diagram would have been sufficient. Outside Herdr, use:
+Always open the artifact beside the conversation.
+Do not focus the new pane and do not send raw keys to it.
 
-   ```bash
-   terminal-browser open "/absolute/path/to/showme-topic.html" --split right
-   ```
+### Outside Herdr
 
-   Inside Herdr (`HERDR_ENV=1`), the OpenCode TUI may overwrite the terminal title
-   that `terminal-browser --split` uses to find its parent pane. Instead, inspect
-   the current pane dimensions and split through Herdr. Use a right split only
-   when both resulting panes can remain at least 70 columns wide. Otherwise use a
-   down split when both panes can remain at least 24 rows tall:
+```bash
+terminal-browser open "/absolute/path/to/showme-topic.html" --split right
+```
 
-   ```bash
-   layout="$(herdr pane layout --current)"
-   width="$(printf '%s\n' "$layout" | jq -r --arg pane "$HERDR_PANE_ID" '.result.layout.panes[] | select(.pane_id == $pane) | .rect.width')"
-   height="$(printf '%s\n' "$layout" | jq -r --arg pane "$HERDR_PANE_ID" '.result.layout.panes[] | select(.pane_id == $pane) | .rect.height')"
-   if [ "$width" -ge 140 ]; then
-     direction=right
-   elif [ "$height" -ge 48 ]; then
-     direction=down
-   elif [ "$((width * 48))" -ge "$((height * 140))" ]; then
-     direction=right
-   else
-     direction=down
-   fi
-   result="$(herdr pane split "$HERDR_PANE_ID" --direction "$direction" --ratio 0.5)"
-   browser_pane="$(printf '%s\n' "$result" | jq -r '.result.pane.pane_id')"
-   herdr pane run "$browser_pane" 'terminal-browser open "/absolute/path/to/showme-topic.html"'
-   ```
+Verify the result with `terminal-browser ls --all --json`.
+Inspect the page with explicit `--browser` and `--tab` selectors and `terminal-browser action` when practical.
 
-   Do not focus the new pane or send raw keys to it.
-5. Outside Herdr, verify with `terminal-browser ls --all --json` and inspect the
-   page using explicit `--browser`/`--tab` selectors with `terminal-browser
-   action` when practical. Inside Herdr, verify the returned pane with `herdr
-   pane get`; its terminal title should start with `terminal-browser:`. Do not
-   call `terminal-browser ls` from the OpenCode pane because it has the same
-   terminal-title discovery limitation as `--split`.
-6. Report the artifact path in one short line. Do not leave generated files in
-   the repository unless the user requested a durable artifact.
+### Inside the herdr CLI
 
-If `terminal-browser` is unavailable or opening fails, report that limitation
-and provide the best inline visualization instead of installing dependencies.
+Use this branch only when `HERDR_ENV=1` or `HERDR_PANE_ID` is set.
+
+```bash
+artifact="/absolute/path/to/showme-topic.html"
+result="$(herdr pane split --current --direction right --ratio 0.5 --no-focus)"
+browser_pane="$(printf '%s\n' "$result" | jq -r '.result.pane.pane_id')"
+herdr pane run "$browser_pane" "terminal-browser open \"$artifact\""
+```
+
+Verify the pane with `herdr pane get "$browser_pane"`.
+Its terminal title should start with `terminal-browser:`.
+Do not call `terminal-browser ls` from the OpenCode pane; it has the same terminal-title discovery limitation as `--split`.
+
+If `terminal-browser` is unavailable or the pane cannot be created, report the limitation, keep the artifact and the Obsidian note, and provide a short inline summary.
+
+## Obsidian note
+
+Run `test -d "$HOME/brain"`.
+Skip this section only when that check fails.
+
+Write or update `$HOME/brain/00 Inbox/showme-<slug>.md`.
+Reuse the same slug and update the same note when the topic repeats; do not create a second note for the same topic.
+Do not create `$HOME/brain`.
+Create `$HOME/brain/00 Inbox` when the vault exists but the folder does not.
+
+Use this frontmatter:
+
+```markdown
+---
+type: showme
+status: done
+tags: [showme, <topic>]
+created: YYYY-MM-DD
+updated: YYYY-MM-DD
+---
+```
+
+Use at most five tags.
+Set `updated` to today on every write.
+Keep the original `created` date when updating an existing note.
+
+The note must stand alone:
+- Start with a descriptive title.
+- Add a factual one-to-three sentence summary.
+- In terminal mode, include the final diagram and its bullets.
+- In HTML mode, include the key findings and a relative link to `showme-<slug>.html`.
+- Add a `## Sources` section with `file:line` references or the conversation facts used.
+- Do not include transcripts, tool logs, hidden reasoning, or the `/showme` invocation.
+
+## Finish
+
+Check every applicable box before replying:
+- [ ] The mode matches the request.
+- [ ] An HTML request produced an opened artifact.
+- [ ] A Herdr HTML request opened in a right pane.
+- [ ] The Obsidian note exists when `$HOME/brain` exists.
+- [ ] The reply names the note path and, in HTML mode, the artifact path.
+
+Reply in at most four lines.
+Do not send the final message while an applicable box is unchecked.
