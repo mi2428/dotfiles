@@ -1,5 +1,5 @@
 modelRoles:
-  default: sakura-work/preview/GLM-5.3-Flash
+  default: sakura/preview/DeepSeek-V4.1-Flash-1017
   smol: sakura/preview/DeepSeek-V4.1-Flash-1017
   slow: sakura/preview/DeepSeek-V4.1-Flash-1017
   plan: sakura/preview/DeepSeek-V4.1-Flash-1017
