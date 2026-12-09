@@ -85,8 +85,8 @@ return {
 	},
 	{
 		"olimorris/codecompanion.nvim",
-		-- Herdr now owns the persistent Codex session, and config.herdr sends
-		-- editor selections to it directly without requiring codex-acp.
+		-- The Herdr or Rex agent pane owns the persistent Codex session, and
+		-- config.agent sends editor selections to it without requiring codex-acp.
 		cond = false,
 		version = "^19.0.0",
 		cmd = {

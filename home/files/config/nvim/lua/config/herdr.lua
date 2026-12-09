@@ -1,12 +1,10 @@
+local common = require("config.agent_common")
+
 local M = {}
 
-local agent_names = {
-	claude = "Claude Code",
-	codex = "Codex",
-	opencode = "OpenCode",
-}
-
-local worker_token = "agent_layout_worker"
+local agent_names = common.agent_names
+local worker_token = common.worker_token
+local selected_agents = common.selected
 
 -- Follow the active Catppuccin flavour instead of pinning Mocha.
 local colors = require("config.catppuccin").palette()
@@ -30,8 +28,6 @@ local function setup_highlights()
 	end
 end
 
-local selected_agents = {}
-
 local function notify(message, level)
 	vim.notify(message, level or vim.log.levels.INFO, { title = "Herdr" })
 end
@@ -44,122 +40,13 @@ local function command_error(result, fallback)
 	return message ~= "" and message or fallback
 end
 
-local function normalize_path(path)
-	if not path or path == "" then
-		return nil
-	end
-	return vim.uv.fs_realpath(path) or vim.fs.normalize(path)
-end
-
-local function display_path(path)
-	if not path or path == "" then
-		return nil
-	end
-	return vim.fn.fnamemodify(path, ":~:.")
-end
-
-local function path_is_within(path, root)
-	path = normalize_path(path)
-	root = normalize_path(root)
-	if not path or not root then
-		return false
-	end
-	return path == root or vim.startswith(path, root .. "/")
-end
-
-local function project_root(bufnr)
-	local root = vim.fs.root(bufnr, ".git")
-	return normalize_path(root or vim.fn.getcwd())
-end
-
-local function buffer_info(bufnr)
-	local path = vim.api.nvim_buf_get_name(bufnr)
-	if path == "" then
-		return string.format("buf:%d", bufnr), "[No Name]"
-	end
-
-	local root = project_root(bufnr)
-	local absolute = normalize_path(path) or path
-	local display = (root and absolute and path_is_within(absolute, root) and vim.fs.relpath(root, absolute))
-		or vim.fn.fnamemodify(path, ":~:.")
-	return absolute, display
-end
-
-local function visual_selection()
-	local bufnr = vim.api.nvim_get_current_buf()
-	local mode = vim.fn.mode()
-	local start_pos = vim.fn.getpos("v")
-	local end_pos = vim.fn.getpos(".")
-
-	if mode ~= "v" and mode ~= "V" and mode ~= "\22" then
-		start_pos = vim.fn.getpos("'<")
-		end_pos = vim.fn.getpos("'>")
-		mode = vim.fn.visualmode()
-	end
-
-	local start_line, start_col = start_pos[2], start_pos[3]
-	local end_line, end_col = end_pos[2], end_pos[3]
-	if start_line == 0 or end_line == 0 then
-		return nil, "No visual selection found"
-	end
-
-	if start_line > end_line or (start_line == end_line and start_col > end_col) then
-		start_line, end_line = end_line, start_line
-		start_col, end_col = end_col, start_col
-	end
-	if mode == "\22" and start_col > end_col then
-		start_col, end_col = end_col, start_col
-	end
-
-	local lines = vim.api.nvim_buf_get_lines(bufnr, start_line - 1, end_line, false)
-	if mode == "\22" then
-		for index, line in ipairs(lines) do
-			lines[index] = line:sub(start_col, end_col)
-		end
-	elseif mode ~= "V" then
-		if #lines == 1 then
-			lines[1] = lines[1]:sub(start_col, end_col)
-		else
-			lines[1] = lines[1]:sub(start_col)
-			lines[#lines] = lines[#lines]:sub(1, end_col)
-		end
-	end
-
-	local cache_key, display = buffer_info(bufnr)
-	return {
-		cache_key = cache_key,
-		display_path = display,
-		filetype = vim.bo[bufnr].filetype,
-		lines = lines,
-		root = project_root(bufnr),
-		start_line = start_line,
-		end_line = end_line,
-	}
-end
-
-local function code_fence(lines)
-	local longest = 0
-	for _, line in ipairs(lines) do
-		for run in line:gmatch("`+") do
-			longest = math.max(longest, #run)
-		end
-	end
-	return string.rep("`", math.max(4, longest + 1))
-end
-
-local function context_text(selection)
-	local fence = code_fence(selection.lines)
-	return string.format(
-		"Selection from @%s (lines %d-%d):\n\n%s%s\n%s\n%s",
-		selection.display_path,
-		selection.start_line,
-		selection.end_line,
-		fence,
-		selection.filetype,
-		table.concat(selection.lines, "\n"),
-		fence
-	)
-end
+local normalize_path = common.normalize_path
+local display_path = common.display_path
+local path_is_within = common.path_is_within
+local project_root = common.project_root
+local buffer_info = common.buffer_info
+local visual_selection = common.visual_selection
+local context_text = common.context_text
 
 local function agent_name(agent)
 	return agent_names[agent.agent] or agent.agent or "AI agent"
@@ -547,21 +434,7 @@ local function choose_sort_key(agent, metadata)
 	}
 end
 
-local function select_destination(items, opts, on_choice)
-	local ok, snacks = pcall(require, "snacks")
-	if ok and snacks.picker and type(snacks.picker.select) == "function" then
-		local snacks_opts = vim.tbl_extend("force", {}, opts)
-		snacks_opts.format_item = opts.snacks_format_item or opts.format_item
-		snacks_opts.snacks_format_item = nil
-		snacks.picker.select(items, snacks_opts, on_choice)
-		return
-	end
-
-	local fallback_opts = vim.tbl_extend("force", {}, opts)
-	fallback_opts.snacks = nil
-	fallback_opts.snacks_format_item = nil
-	vim.ui.select(items, fallback_opts, on_choice)
-end
+local select_destination = common.select_destination
 
 local function choose_agent(agents, file_key, file_label, root, metadata, callback)
 	agents = vim.tbl_filter(is_destination_agent, agents)
@@ -646,62 +519,8 @@ local function with_agent(file_key, file_label, root, callback)
 	choose_agent(state.agents, file_key, file_label, root, state.metadata, callback)
 end
 
-local function insert_newline(win)
-	local row, column = unpack(vim.api.nvim_win_get_cursor(win.win))
-	vim.api.nvim_buf_set_text(win.buf, row - 1, column, row - 1, column, { "", "" })
-	vim.api.nvim_win_set_cursor(win.win, { row + 1, 0 })
-end
-
-local function delete_before_cursor(win)
-	local row, column = unpack(vim.api.nvim_win_get_cursor(win.win))
-	local line = vim.api.nvim_buf_get_lines(win.buf, row - 1, row, false)[1]
-	if column > 0 then
-		local positions = vim.str_utf_pos(line:sub(1, column))
-		local previous_column = positions[#positions] - 1
-		vim.api.nvim_buf_set_text(win.buf, row - 1, previous_column, row - 1, column, {})
-		vim.api.nvim_win_set_cursor(win.win, { row, previous_column })
-		return
-	end
-	if row == 1 then
-		return
-	end
-
-	local previous = vim.api.nvim_buf_get_lines(win.buf, row - 2, row - 1, false)[1]
-	vim.api.nvim_buf_set_text(win.buf, row - 2, #previous, row - 1, 0, {})
-	vim.api.nvim_win_set_cursor(win.win, { row - 1, #previous })
-end
-
 local function ask_question(agent, callback)
-	local opts = {
-		prompt = string.format(
-			"Ask %s · %s  (Enter send · S-Enter/C-J newline)",
-			agent_name(agent),
-			agent.tab_id or agent.pane_id
-		),
-		expand = false,
-		win = {
-			height = 7,
-			width = 80,
-			actions = {
-				delete_before_cursor = delete_before_cursor,
-				insert_newline = insert_newline,
-			},
-			keys = {
-				i_bs = { "<bs>", "delete_before_cursor", mode = "i" },
-				i_ctrl_j = { "<c-j>", "insert_newline", mode = "i" },
-				i_down = false,
-				i_s_cr = { "<s-cr>", "insert_newline", mode = "i" },
-				i_up = false,
-			},
-		},
-	}
-	local ok, snacks = pcall(require, "snacks")
-	if ok then
-		snacks.input(opts, callback)
-		return
-	end
-
-	vim.ui.input({ prompt = opts.prompt }, callback)
+	common.ask_question(agent_name(agent), agent.tab_id or agent.pane_id, callback)
 end
 
 local function resolve_live_agent(target)
@@ -790,9 +609,7 @@ M._test = {
 	remember_agent = remember_agent,
 	resolve_live_agent = resolve_live_agent,
 	send_prompt = send_prompt,
-	reset = function()
-		selected_agents = {}
-	end,
+	reset = common.reset_selected,
 }
 
 return M

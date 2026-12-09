@@ -206,16 +206,16 @@ map("n", "<leader>r", function()
 	require("fzf-lua").live_grep({ headers = false })
 end, { desc = "Live grep" })
 
--- CodeCompanion used to own the editor chat and CLI mappings here. Herdr now
--- keeps the Codex session, while config.herdr sends visual selections directly;
--- keeping these mappings disabled also avoids requiring the codex-acp adapter.
+-- CodeCompanion used to own the editor chat and CLI mappings here. config.agent
+-- now sends visual selections to the Herdr agent or the Rex agent pane; keeping
+-- these mappings disabled also avoids requiring the codex-acp adapter.
 -- map({ "n", "v" }, "<leader>a", "<cmd>CodeCompanionActions<cr>", { desc = "CodeCompanion actions" })
 -- map({ "n", "v" }, "<localleader>a", "<cmd>CodeCompanionChat Toggle<cr>", { desc = "Toggle CodeCompanion chat" })
 -- map("n", "<localleader>c", "<cmd>CodeCompanionCLI<cr>", { desc = "Open CodeCompanion CLI" })
 -- map("v", "ga", "<cmd>CodeCompanionChat Add<cr>", { desc = "Add selection to CodeCompanion chat" })
 map("x", "<leader>h", function()
-	require("config.herdr").prompt_selection()
-end, { desc = "Prompt Herdr agent about selection" })
+	require("config.agent").prompt_selection()
+end, { desc = "Prompt AI agent about selection" })
 map("n", "<leader>H", function()
-	require("config.herdr").select_agent()
-end, { desc = "Select Herdr AI agent" })
+	require("config.agent").select_agent()
+end, { desc = "Select AI agent" })
