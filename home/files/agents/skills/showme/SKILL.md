@@ -184,6 +184,14 @@ Choose SVG even when the user did not explicitly ask for SVG, as long as the vis
 - If a dense diagram cannot be read at the inline limits, say so and suggest raising `tui.maxInlineImageRows` or opening the SVG in a browser.
 - Still deliver the SVG when the inline view is constrained.
 
+### Inline legibility in markdown-column renderers
+
+- Some clients place the SVG in the message text column and rasterize it smaller than the pane, while showing tool images at full pane width. A client measured in this workspace rendered a 1120 px canvas at ~925 px (0.83×). Measure the inline width from a screenshot before fixing type sizes; treat the ratio as local to that client.
+- Size type for the final scale, not the canvas. At 0.83×, 16 px body text lands near 13 px and 14 px lands near 12 px. For a 1120-wide canvas, keep body text at least 16 px, card titles at least 22 px, and the page title at least 28 px; scale those proportions for other canvases.
+- Do not rely on `var(--surface)` for large card fills. In some clients it resolves darker than the page background, and small `var(--muted)` text on it falls below readable contrast. Prefer `fill="none"` cards with `var(--border)` strokes, and use `currentColor` for descriptions and inline code.
+- Reserve `var(--muted)` for large secondary labels, and verify small-text contrast at the rendered size, not from the source palette.
+- QA at both intrinsic width and the measured inline width. Downscaling changes apparent stroke weight and contrast even when the geometry is unchanged.
+
 ### Full-width SVG contract
 
 - "Full width" means the rendered raster fills the pane's available text width, not the SVG's `viewBox` or a fixed 960 px canvas.
@@ -220,6 +228,7 @@ Choose SVG even when the user did not explicitly ask for SVG, as long as the vis
 - Measure every text bounding box against the viewBox.
 - Check for text overflow, clipping, and accidental overlap.
 - Check panel edges, 1 px margins, bar widths, legend entries, CJK widths, and contrast.
+- Check contrast again at the measured inline scale; a card fill and `--muted` combination that passes at intrinsic size can fail there.
 - Fix every measured mismatch.
 - Re-render after the last edit.
 - Do not claim the SVG is done without this visual evidence.
