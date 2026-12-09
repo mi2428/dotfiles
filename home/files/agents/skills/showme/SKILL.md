@@ -1,49 +1,111 @@
 ---
 name: showme
-description: Explains the current topic for /showme or an explicit HTML, rich-report, or browser-view request. Uses terminal ASCII by default. Builds an ephemeral HTML artifact only when the user asks for HTML or a rich page, opens it beside the conversation, and detects the Herdr app and the Herdr 0.9 TUI separately. Saves the durable findings to ~/brain when that vault exists, never the HTML file. Never use for plain-text-only requests; use ascii-explain instead.
+description: >-
+  Explains the current topic for /showme or an explicit SVG, HTML, rich-report, or browser-view request.
+  Uses SVG by default for non-trivial visual explanations, terminal ASCII for explicitly simple or plain requests, and an ephemeral HTML artifact only for explicit HTML or rich requests.
+  Combines a text table with an SVG diagram when each adds a different view.
+  Opens HTML beside the conversation and detects the Herdr app and the Herdr 0.9 TUI separately.
+  Saves durable findings to ~/brain when that vault exists, never the SVG or HTML artifact.
+  Never use for plain-text-only requests; use ascii-explain instead.
 ---
 
 # Showme
 
-Produce one answer in the right medium, open HTML reports where the user can see them, and leave a durable Obsidian note.
+Produce the clearest visual answer for the request.
+Choose a primary medium and add complementary forms when they help.
+Keep the chat reply short and put the durable findings in the Obsidian note.
 
-## Hard requirements
+## Document map
 
-- Treat any explicit request for HTML, a report, a rich page, or a browser view as HTML mode.
-- In HTML mode, create the artifact and open it in terminal-browser.
-- Never replace an HTML request with a terminal-only explanation, a file path, or a promise to build it later.
-- In the Herdr app (`HC_TERMINAL_ID` set), split the calling pane with `herdr-app do pane.split` and start terminal-browser inside the new pane.
-- In the Herdr 0.9 TUI (`HERDR_ENV=1` or `HERDR_PANE_ID` set), split with `herdr pane split` and start terminal-browser inside the new pane.
-- If `$HOME/brain` exists, write or update the Obsidian note before you reply.
+1. Read the first-read rules.
+2. Choose the primary medium.
+3. Follow the shared evidence rules.
+4. Follow the primary and supporting medium contracts.
+5. Verify the rendered surface.
+6. Save the Obsidian note.
+7. Complete the finish checklist.
+
+## Read this first
+
+- Read the request and choose the primary medium from the table below.
+- Combine complementary forms when they add a different view.
+- A text table may accompany an SVG diagram.
+- Use SVG for non-trivial visual explanations even when the user did not name a medium.
+- Use terminal ASCII only for explicitly simple or plain requests, a trivial table, or a short flow.
+- Do not use HTML unless the request asks for HTML or a rich report.
+- Do not switch to HTML because a topic merely feels visual.
+- Do not ask which medium to use when an explicit trigger is present.
+- Read the relevant code or data before drawing.
+- Every node, edge, label, number, and unit must come from the source or the conversation.
+- Never invent names, values, relationships, or units.
 - If a required tool fails, still write the note and report the exact failure.
 - Do not install dependencies to satisfy this skill.
+- Do not write any SVG or HTML artifact into `$HOME/brain`.
 
-## Choose the mode
+## Choose the primary medium
 
-| Request | Mode |
-|---|---|
-| `/showme`, `説明して`, `図解して`, another plain explanation | Terminal ASCII |
-| `HTMLで`, `HTMLレポート`, `リッチに`, `リッチなレポート`, `レポートにして`, `ブラウザで見せて` | HTML artifact |
+Quick decision:
+- An explicit HTML or rich-report signal selects HTML mode.
+- An explicit terminal, ASCII, plain, simple, or text signal selects Terminal ASCII mode.
+- An explicit SVG signal selects SVG mode.
+- A non-trivial visualization with no explicit medium selects SVG mode by default.
+- A trivial table or a short flow may stay in Terminal ASCII or a text table.
+
+| User signal | Primary medium | Delivery |
+|---|---|---|
+| `/showme`, `説明して`, `図解して`, `可視化して`, another visualization request | Auto: SVG by default | One fenced `svg` block when the visual is non-trivial; Terminal ASCII when it is trivial. |
+| `簡単に`, `シンプルに`, `ASCIIで`, `ターミナルで`, `plain`, `textで` | Terminal ASCII | One fenced `text` block; a short text table is allowed. |
+| `SVGで`, `SVGポスター`, `1枚絵で`, `1枚で`, `構成図をSVGで`, `図を1枚で` | SVG | One fenced `svg` block and a file under `${TMPDIR:-/tmp}`. |
+| `HTMLで`, `HTMLレポート`, `リッチに`, `リッチなレポート`, `レポートにして`, `ブラウザで見せて`, `HTML report`, `rich report`, `browser view` | HTML artifact | One page under `${TMPDIR:-/tmp}` opened in terminal-browser. |
 
 `リッチに` alone selects HTML mode.
-Do not infer HTML mode from a topic that merely feels visual.
-Do not ask which mode to use when one of the triggers is present.
+`SVG` or `1枚絵` alone selects SVG mode.
+`図解して` alone is a visualization request and selects SVG by default.
+`簡単に` or `シンプルに` selects Terminal ASCII mode.
+A topic that looks like a diagram does not select HTML by itself.
+If the user explicitly asks for a chart without naming a medium, use SVG mode when the chart needs custom layout or labels; otherwise use a Markdown table and let `tui.autoGraph` chart it.
+Do not use SVG mode for a long-form report, a multi-section document, or an interactive page.
+Do not use HTML mode for a one-screen diagram that SVG can handle.
+A text table of exact values and an SVG chart of the pattern may coexist in one answer.
+A second copy of the same chart, or the same explanatory sentence in two forms, is duplication.
+
+## Shared evidence rules
+
+- Read the relevant source files, data, or conversation before choosing a visual form.
+- Prefer the smallest visual that answers the question.
+- Keep one idea per visual.
+- A text table of exact values and an SVG chart of the pattern are complementary.
+- Do not repeat the same visual form or the same explanatory sentence twice.
+- Show units and direction when a value can be read in more than one way.
+- Mark estimates, inferences, and unverified values explicitly.
+- Keep `file:line` references for the Obsidian note.
+- Do not expose transcripts, tool logs, hidden reasoning, or the `/showme` invocation in the artifact.
+
+## Cost and medium selection
+
+- Terminal ASCII is the cheapest and most copyable medium; use it for explicit plain requests and trivial visuals.
+- SVG is the default for non-trivial visual explanations.
+- SVG is a middle-cost medium: more expressive than ASCII, cheaper to render than HTML, but coordinate layout and visual QA add work.
+- HTML is the most expensive medium at runtime because it requires a browser or terminal-browser and a rendered-page check.
+- A dense SVG poster can cost roughly 5–10k output tokens; QA iterations often cost more than the first draft.
+- Do not hand-author SVG for a simple numeric comparison.
+- Use a Markdown table and let `tui.autoGraph` chart it when the table is the point.
+- Use SVG when color, custom shapes, precise layout, or more than 15 nodes carry meaning that text cannot.
+- A text table can accompany the SVG when it provides exact values that the SVG summarizes.
 
 ## Terminal ASCII mode
 
-Read the relevant code first.
-Every node, edge, and label must come from the source or the conversation; never invent names.
+Use this mode for explicit ASCII, terminal, plain, simple, or text requests.
+Use this mode for a trivial table or a short flow that fits comfortably.
+Do not use this mode as a constraint on complex content.
 
 Emit terminal text only.
 Do not emit HTML, SVG, mermaid, images, ANSI color, or a browser pane.
 Draw boxes and connectors with Unicode box-drawing characters (`┌ ─ ┐ │ └ ┘ ┬ ┴ ├ ┤ ┼`) so lines join seamlessly.
-
 Align by display width: box-drawing and ASCII are one cell, CJK is two cells.
 Pad content accordingly and keep junction marks (`┬ ┴ ┼`) on pure box-drawing lines.
-
 Target 80 columns.
 When `COLUMNS` is set, use `min(COLUMNS - 4, 100)`.
-
 Start with a one-line title.
 Put the diagram in a fenced `text` block.
 Add at most three bullets for behaviour the diagram cannot show.
@@ -58,12 +120,102 @@ Choose the clearest form:
 6. Diff-style when what changes is the point.
 
 Keep one idea per diagram.
-Stay within 24 lines and 15 nodes; collapse leaves as `... (N more)` and continue in a second diagram.
+Stay within 24 lines and 15 nodes.
+Collapse leaves as `... (N more)` and continue in a second diagram.
+If the relationship cannot fit within 24 lines and 15 nodes, split it into two diagrams.
+If it still cannot be read, switch to SVG instead of compressing it further.
+Terminal ASCII is a fallback for simple content, not a constraint on complex content.
+
+## SVG mode
+
+SVG is the default for non-trivial visual explanations.
+Choose SVG even when the user did not explicitly ask for SVG, as long as the visual is more than a trivial table or a short flow.
+
+### Use SVG when
+
+- The user explicitly asks for SVG, an SVG poster, or a one-page visual.
+- The visual is intricate enough that terminal ASCII would be cramped or unreadable.
+- The visual needs color, custom shapes, precise layout, or more than 15 nodes.
+- The result is a static one-screen poster, chart, or architecture diagram.
+- The result is not a long-form report or an interactive page.
+
+### SVG output contract
+
+- Pick a stable kebab-case slug from the topic.
+- Write the SVG to `${TMPDIR:-/tmp}/showme-<slug>.svg`.
+- Emit the same SVG in exactly one fenced `svg` block unless the user asks for multiple files.
+- Start with `<svg xmlns="http://www.w3.org/2000/svg" viewBox="..." width="..." height="..." role="img">`.
+- Include a `<title>` and a `<desc>` with the subject and the data source.
+- Use `system-ui`, `-apple-system`, `Hiragino Sans`, `Noto Sans JP`, `sans-serif` for text.
+- Use `currentColor` and theme variables only.
+- Allowed theme variables are `--fg`, `--muted`, `--border`, `--surface`, `--accent`, `--success`, `--warning`, `--error`, and `--c1` through `--c6`.
+- Never hardcode a Catppuccin hex value in an inline SVG.
+- Never paint a full-canvas background.
+- Use `--surface` only for cards, tracks, panels, and other bounded shapes.
+- Do not use scripts, animation, `foreignObject`, external fonts, external images, or `href`.
+- Keep one visual idea per file.
+- A short text table may accompany the SVG when it provides exact values that the SVG summarizes.
+- Do not repeat the same chart or the same explanatory sentence in another form.
+- Include a legend, raw values, units, and a direction note when bars encode "better".
+- Prefer rounded rectangles with `rx` and `stroke` for panels.
+- Keep text at 12–34 px in the intrinsic canvas.
+
+### SVG layout and full width
+
+- Choose the canvas for the inline viewport, not for a print page.
+- A wide canvas around 2.5–2.9:1 renders full width on a typical wide terminal.
+- `1800×650` is a proven size for a full-width 3×3 poster in this workspace.
+- Avoid `960×800` for a 3×3 grid: `tui.maxInlineImageRows=20` caps the height and makes the poster appear small.
+- Respect `tui.maxInlineImageColumns=100`, `tui.maxInlineImageRows=20`, and `tui.maxInlineImages=8`.
+- An inline image is placed at the pane width available when it is emitted.
+- Terminal history does not reflow an inline image when the pane is resized later.
+- If the user asks for full width, emit the SVG after the pane is at the target width.
+- Re-emit the SVG after layout edits instead of assuming the history will resize.
+- If a dense diagram cannot be read at the inline limits, say so and suggest raising `tui.maxInlineImageRows` or opening the SVG in a browser.
+- Still deliver the SVG when the inline view is constrained.
+
+### SVG design patterns
+
+- Use a 3×3 grid for nine metrics, a two-column list for nine to twelve metrics, and a single wide scorecard for a long metric list.
+- Use paired horizontal bars for two-series comparisons.
+- Normalize each panel independently and state that longer bars mean better.
+- Put the winner or the verdict in a separate footer band.
+- Keep the same series order in every panel and in the legend.
+- Use `--c1` for the first series and `--c2` for the second series unless the theme makes them indistinguishable.
+- If `--c1` and `--c2` are too close, use `--c1` and `--muted` for the second series.
+- Use step-number circles for ordered architecture flows.
+- Use dashed group panels for host, guest, VM, and external boundaries.
+- Use dashed arrows for tunnels, trunks, control planes, and cross-boundary links.
+- Use solid arrows for direct data flow.
+
+### SVG QA gate
+
+- Write the SVG file before rendering it.
+- Render it at intrinsic size in a browser or WebKit.
+- Measure every text bounding box against the viewBox.
+- Check for text overflow, clipping, and accidental overlap.
+- Check panel edges, 1 px margins, bar widths, legend entries, CJK widths, and contrast.
+- Fix every measured mismatch.
+- Re-render after the last edit.
+- Do not claim the SVG is done without this visual evidence.
+- If no browser or WebKit is available, validate the XML and state the visual limitation explicitly.
+- Keep the QA artifact out of the reply and out of `$HOME/brain`.
+
+### SVG cost guardrails
+
+- Do not hand-author SVG for a simple bar chart.
+- Do not hand-author SVG when a Markdown table plus `tui.autoGraph` answers the question.
+- Do not add decorative gradients, glows, or shadows that do not carry information.
+- Do not iterate on colors before the layout and text fit are correct.
+- Prefer one clean render over many speculative style changes.
 
 ## HTML artifact mode
 
 The page is the report.
 Do not paste its body into chat and do not end with terminal prose instead of the artifact.
+Use HTML mode when the user asks for a long report, multiple sections, responsive layout, or an interactive page.
+Do not use HTML mode for a one-screen diagram that SVG can handle.
+An HTML page may contain SVG and text tables.
 
 Pick a stable kebab-case slug from the topic.
 Always write the page to `${TMPDIR:-/tmp}/showme-<slug>.html`.
@@ -74,8 +226,9 @@ Do not add dependencies, load remote scripts, or use external assets unless the 
 Use real labels and data from the conversation.
 Give the page clear visual hierarchy, high contrast, responsive layout, and useful detail rather than a prose document placed in cards.
 Avoid animation unless motion is the topic.
+Read the HTML theme palette below before writing the HTML.
 
-### Theme
+### HTML theme
 
 Match the workspace theme.
 Read `DOTFILES_CATPPUCCIN_FLAVOUR` and accept `latte`, `frappe`, `macchiato`, or `mocha`.
@@ -118,7 +271,8 @@ Accent palette:
 
 ## Which Herdr?
 
-Herdr names two unrelated programs. Check the environment before splitting; their CLIs are not interchangeable.
+Herdr names two unrelated programs.
+Check the environment before splitting; their CLIs are not interchangeable.
 
 | Environment | Marker | Pane control | terminal-browser |
 |---|---|---|---|
@@ -138,7 +292,8 @@ Do not focus it when the API offers a no-focus choice.
 
 ### Herdr app (`HC_TERMINAL_ID` set)
 
-Use this branch when `HC_TERMINAL_ID` is set; a process tree under `herdr-core` also identifies the Herdr app when the variable is missing.
+Use this branch when `HC_TERMINAL_ID` is set.
+A process tree under `herdr-core` also identifies the Herdr app when the variable is missing.
 
 ```bash
 artifact="${TMPDIR:-/tmp}/showme-topic.html"
@@ -204,22 +359,33 @@ Keep the original `created` date when updating an existing note.
 
 The note must stand alone:
 - Start with a descriptive title.
-- Add a factual one-to-three sentence summary.
-- In terminal mode, include the final diagram and its bullets.
-- In HTML mode, include the key findings and sources. Do not copy the page, embed it, or link to the temporary artifact; this note is the durable record.
+- Add a factual summary of one to three sentences.
+- In Terminal ASCII mode, include the final diagram and its bullets.
+- In SVG mode, include the key findings, the visual's purpose, and the data sources; do not paste the full SVG.
+- In a mixed answer, record the primary medium and the role of each supporting form.
+- In HTML mode, include the key findings and sources; do not copy the page, embed it, or link to the temporary artifact.
 - Add a `## Sources` section with `file:line` references or the conversation facts used.
 - Do not include transcripts, tool logs, hidden reasoning, or the `/showme` invocation.
 
 ## Finish
 
 Check every applicable box before replying:
-- [ ] The mode matches the request.
-- [ ] An HTML request produced an opened artifact.
+- [ ] A primary medium is chosen.
+- [ ] The primary medium matches the request and complexity.
+- [ ] Terminal ASCII is used only for explicit plain requests, trivial tables, or short flows.
+- [ ] Non-trivial visual explanations use SVG even without an explicit SVG request.
+- [ ] Supporting forms add a different view and do not duplicate the same content.
+- [ ] Terminal ASCII output contains no images, SVG, or color when Terminal ASCII is the primary medium.
+- [ ] SVG output is one fenced `svg` block and the file exists under `${TMPDIR:-/tmp}`.
+- [ ] SVG output uses theme variables and no hardcoded palette.
+- [ ] SVG output was rendered at intrinsic size and checked for overflow or clipping.
+- [ ] SVG output was emitted at the current pane width when full width was requested.
+- [ ] HTML request produced an opened artifact.
 - [ ] A Herdr app HTML request split the calling pane and started terminal-browser inside it.
 - [ ] A Herdr 0.9 TUI HTML request used `herdr pane split`.
-- [ ] No HTML artifact was written under `$HOME/brain`.
+- [ ] No SVG or HTML artifact was written under `$HOME/brain`.
 - [ ] The Obsidian note exists when `$HOME/brain` exists.
-- [ ] The reply names the note path and, in HTML mode, the artifact path.
+- [ ] The reply names the note path and, in SVG or HTML mode, the artifact path.
 
-Reply in at most four lines.
+Keep prose outside the artifact to at most four lines.
 Do not send the final message while an applicable box is unchecked.
