@@ -174,13 +174,25 @@ Choose SVG even when the user did not explicitly ask for SVG, as long as the vis
 - A wide aspect (roughly 2.5–2.9:1 for a 100-column × 20-row box) reduces height binding.
 - Do not copy a canvas size from a previous answer; recompute the aspect for the current request.
 - Avoid very tall canvases for a 3×3 grid when the height cap is 20 rows.
-- Respect `tui.maxInlineImageColumns=100`, `tui.maxInlineImageRows=20`, and `tui.maxInlineImages=8`.
+- Respect the configured caps; their defaults are `tui.maxInlineImageColumns=100`, `tui.maxInlineImageRows=20`, and `tui.maxInlineImages=8`. Full-width SVG overrides the column and row caps for the session as described below.
 - An inline image is placed at the pane width available when it is emitted.
 - Terminal history does not reflow an inline image when the pane is resized later.
-- If the user asks for full width, emit the SVG after the pane is at the target width.
+- If the user asks for full width, first set `tui.maxInlineImageColumns=0`, then emit the SVG after the pane is at the target width.
 - Re-emit the SVG after layout edits instead of assuming the history will resize.
 - If a dense diagram cannot be read at the inline limits, say so and suggest raising `tui.maxInlineImageRows` or opening the SVG in a browser.
 - Still deliver the SVG when the inline view is constrained.
+
+### Full-width SVG contract
+
+- "Full width" means the rendered raster fills the pane's available text width, not the SVG's `viewBox` or a fixed 960 px canvas.
+- When the SVG is the primary answer and the request implies a full-size visual, set `tui.maxInlineImageColumns=0` for the session before emitting. Set `tui.maxInlineImageRows=0` too when height should follow the pane.
+- Write those settings through `cfg://tui/maxInlineImageColumns` and `cfg://tui/maxInlineImageRows`; they are session-only unless the user asks to persist them.
+- If the config write is denied or unavailable, do not claim full width; use the HTML artifact fallback or report the cap.
+- The default 100-column cap is why a 960-wide SVG can look roughly half the width of a 200-column conversation even though the SVG and the parent are both "100%".
+- If the setting cannot be changed, do not silently accept the cap: use an HTML artifact with `svg { display:block; width:100vw; height:auto; }`, or state the measured cap.
+- Always put explicit `width` and `height` attributes on the root `<svg>`, and use `width:100%; height:auto` when embedding in HTML. `viewBox` alone is not proof of full width.
+- After rendering, measure the raster width against the pane's text width. If the SVG is below roughly 90% of the available width, the cap or renderer is still limiting it; fix it before claiming success.
+- Record the measured ratio in the QA note, not in the chat reply.
 
 ### SVG design patterns
 
