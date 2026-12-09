@@ -167,17 +167,19 @@ Choose SVG even when the user did not explicitly ask for SVG, as long as the vis
 - Pick a design coordinate system for the SVG; its width and height are intrinsic, not terminal cells.
 - Use any convenient coordinate system; only the aspect ratio and relative text sizes matter.
 - The renderer scales the SVG into the inline image box.
+- Inline SVG in the TUI is rasterized at the root `width` in CSS pixels. The renderer only downscales it to `tui.maxInlineImageColumns`; it never upscales it. `viewBox` alone does not set the rendered width.
+- A root `width="960"` or `width="1200"` stays 960 or 1200 pixels even in a wider pane. Remove such fixed widths when the visual should fill the pane.
 - Derive the target aspect ratio from the current inline box, not from a remembered pixel width.
 - The inline image box is capped by `tui.maxInlineImageColumns` and `tui.maxInlineImageRows`.
 - With the default `maxInlineImageColumns=100`, an image can occupy at most 100 terminal columns even in a wider pane.
-- Set `tui.maxInlineImageColumns=0` to allow the full pane width, and set `tui.maxInlineImageRows=0` when height should follow the viewport.
+- Set `tui.maxInlineImageColumns=0` to remove the column cap, and set `tui.maxInlineImageRows=0` when height should follow the viewport. Removing the cap does not enlarge an SVG whose root width is already small.
 - A wide aspect (roughly 2.5–2.9:1 for a 100-column × 20-row box) reduces height binding.
 - Do not copy a canvas size from a previous answer; recompute the aspect for the current request.
 - Avoid very tall canvases for a 3×3 grid when the height cap is 20 rows.
 - Respect the configured caps; their defaults are `tui.maxInlineImageColumns=100`, `tui.maxInlineImageRows=20`, and `tui.maxInlineImages=8`. Full-width SVG overrides the column and row caps for the session as described below.
 - An inline image is placed at the pane width available when it is emitted.
 - Terminal history does not reflow an inline image when the pane is resized later.
-- If the user asks for full width, first set `tui.maxInlineImageColumns=0`, then emit the SVG after the pane is at the target width.
+- If the user asks for full width, set `tui.maxInlineImageColumns=0` and also make the root `width` at least the pane's pixel width before emitting.
 - Re-emit the SVG after layout edits instead of assuming the history will resize.
 - If a dense diagram cannot be read at the inline limits, say so and suggest raising `tui.maxInlineImageRows` or opening the SVG in a browser.
 - Still deliver the SVG when the inline view is constrained.
@@ -185,13 +187,16 @@ Choose SVG even when the user did not explicitly ask for SVG, as long as the vis
 ### Full-width SVG contract
 
 - "Full width" means the rendered raster fills the pane's available text width, not the SVG's `viewBox` or a fixed 960 px canvas.
-- When the SVG is the primary answer and the request implies a full-size visual, set `tui.maxInlineImageColumns=0` for the session before emitting. Set `tui.maxInlineImageRows=0` too when height should follow the pane.
+- For a primary inline SVG in the TUI, make full width the default. Set the root `width` to at least the current pane's CSS pixel width, measured for this display, while keeping the `viewBox` and aspect ratio unchanged. The renderer downscales this to the pane; it cannot upscale a narrow SVG.
+- Do not copy a fixed width from this skill or an earlier answer. Derive the width from the current pane. If the pane pixel width cannot be measured, do not claim full width: use the HTML artifact fallback for exact width.
+- Set `tui.maxInlineImageColumns=0` for the session before emitting when the runtime allows it. Set `tui.maxInlineImageRows=0` too when height should follow the pane.
+- Setting the cap to 0 is necessary but not sufficient: it only removes the upper bound. If the root `width` is smaller than the pane, the image remains that size.
 - Write those settings through `cfg://tui/maxInlineImageColumns` and `cfg://tui/maxInlineImageRows`; they are session-only unless the user asks to persist them.
-- If the config write is denied or unavailable, do not claim full width; use the HTML artifact fallback or report the cap.
-- The default 100-column cap is why a 960-wide SVG can look roughly half the width of a 200-column conversation even though the SVG and the parent are both "100%".
+- If the config write is denied or unavailable (for example in a subagent), use the measured root width anyway. If the active cap is still the default 100 columns and cannot be changed, use the HTML artifact fallback or report the cap.
+- The default 100-column cap and a 960-wide SVG are two separate limits. Clearing only one leaves the image narrow.
 - If the setting cannot be changed, do not silently accept the cap: use an HTML artifact with `svg { display:block; width:100vw; height:auto; }`, or state the measured cap.
 - Always put explicit `width` and `height` attributes on the root `<svg>`, and use `width:100%; height:auto` when embedding in HTML. `viewBox` alone is not proof of full width.
-- After rendering, measure the raster width against the pane's text width. If the SVG is below roughly 90% of the available width, the cap or renderer is still limiting it; fix it before claiming success.
+- After rendering, measure the raster width against the pane's text width. If the SVG is below roughly 90% of the available width, first increase the root `width` (keeping the aspect ratio); only then recheck the cap. Fix it before claiming success.
 - Record the measured ratio in the QA note, not in the chat reply.
 
 ### SVG design patterns
@@ -399,7 +404,7 @@ Check every applicable box before replying:
 - [ ] SVG output is one fenced `svg` block and the file exists under `${TMPDIR:-/tmp}`.
 - [ ] SVG output uses theme variables and no hardcoded palette.
 - [ ] SVG output was rendered at intrinsic size and checked for overflow or clipping.
-- [ ] SVG output was emitted at the current pane width when full width was requested.
+- [ ] Inline SVG root width is at least the measured pane width; the rendered raster fills at least 90% of the pane.
 - [ ] HTML request produced an opened artifact.
 - [ ] A Herdr app HTML request split the calling pane and started terminal-browser inside it.
 - [ ] A Herdr 0.9 TUI HTML request used `herdr pane split`.

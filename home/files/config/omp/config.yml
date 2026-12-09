@@ -50,6 +50,8 @@ spelling:
   autocomplete: off
 tui:
   colorfulMarkdown: true
+  maxInlineImageColumns: 0
+  maxInlineImageRows: 0
 startup:
   quiet: true
   setupWizard: false
