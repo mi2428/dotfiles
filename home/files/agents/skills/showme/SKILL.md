@@ -158,14 +158,22 @@ Choose SVG even when the user did not explicitly ask for SVG, as long as the vis
 - Do not repeat the same chart or the same explanatory sentence in another form.
 - Include a legend, raw values, units, and a direction note when bars encode "better".
 - Prefer rounded rectangles with `rx` and `stroke` for panels.
-- Keep text at 12–34 px in the intrinsic canvas.
+- Keep text large enough to remain readable after the renderer scales the canvas to the inline box.
+- Verify the final text size in the QA render, not from the intrinsic font size.
 
-### SVG layout and full width
+### SVG layout and the inline box
 
-- Choose the canvas for the inline viewport, not for a print page.
-- A wide canvas around 2.5–2.9:1 renders full width on a typical wide terminal.
-- `1800×650` is a proven size for a full-width 3×3 poster in this workspace.
-- Avoid `960×800` for a 3×3 grid: `tui.maxInlineImageRows=20` caps the height and makes the poster appear small.
+- Do not record a fixed canvas width as a terminal measurement; terminal size is variable.
+- Pick a design coordinate system for the SVG; its width and height are intrinsic, not terminal cells.
+- Use any convenient coordinate system; only the aspect ratio and relative text sizes matter.
+- The renderer scales the SVG into the inline image box.
+- Derive the target aspect ratio from the current inline box, not from a remembered pixel width.
+- The inline image box is capped by `tui.maxInlineImageColumns` and `tui.maxInlineImageRows`.
+- With the default `maxInlineImageColumns=100`, an image can occupy at most 100 terminal columns even in a wider pane.
+- Set `tui.maxInlineImageColumns=0` to allow the full pane width, and set `tui.maxInlineImageRows=0` when height should follow the viewport.
+- A wide aspect (roughly 2.5–2.9:1 for a 100-column × 20-row box) reduces height binding.
+- Do not copy a canvas size from a previous answer; recompute the aspect for the current request.
+- Avoid very tall canvases for a 3×3 grid when the height cap is 20 rows.
 - Respect `tui.maxInlineImageColumns=100`, `tui.maxInlineImageRows=20`, and `tui.maxInlineImages=8`.
 - An inline image is placed at the pane width available when it is emitted.
 - Terminal history does not reflow an inline image when the pane is resized later.
