@@ -213,6 +213,26 @@ autocmd("BufDelete", {
 	end,
 })
 
+local function uniform_icon_files_opts(cwd)
+	local config = require("fzf-lua.config")
+	local files = require("fzf-lua.providers.files")
+	local utils = require("fzf-lua.utils")
+	local opts = assert(config.normalize_opts({ cwd = cwd, file_icons = false }, "files"))
+	local cmd = files.get_files_cmd(opts)
+	-- `path.entry_to_file` strips everything before the last non-breaking
+	-- space, so this prefix survives selection and preview path resolution.
+	local prefix = "󰈔" .. utils.nbsp
+	return {
+		cwd = cwd,
+		cmd = ("%s | sed %s"):format(cmd, vim.fn.shellescape("s/^/" .. prefix .. "/")),
+		file_icons = false,
+		fzf_opts = {
+			["--nth"] = "-1..",
+			["--delimiter"] = "[" .. utils.nbsp .. "]",
+		},
+	}
+end
+
 autocmd("VimEnter", {
 	desc = "Open a file picker for a directory argument",
 	group = augroup("dotfiles-directory-argument-picker", { clear = true }),
@@ -230,8 +250,15 @@ autocmd("VimEnter", {
 				end
 			end
 
+			-- fzf-lua renders per-file icons by streaming the list through a
+			-- headless child that fetches its configuration over RPC. The
+			-- workspace explorer scans and renders large trees in synchronous
+			-- chunks right after startup, which makes that child exit and leaves
+			-- the picker permanently empty on big repositories. A uniform icon
+			-- added by the command keeps the list independent of this instance's
+			-- event loop. Leader mappings keep their per-file icons.
 			local editor_window = vim.api.nvim_get_current_win()
-			require("fzf-lua").files({ cwd = startup_directory })
+			require("fzf-lua").files(uniform_icon_files_opts(startup_directory))
 
 			if workspace_mode then
 				local fzf_window = vim.api.nvim_get_current_win()
