@@ -91,8 +91,13 @@ REX_ENV.pop("REX_BLOCK", None)
 # Rex block addresses are full IDs; hc addresses never start with this prefix.
 REX_PREFIX = "block:"
 # Rex reports working/idle only through the TUI footer, like the herdr 0.9
-# shim.  Keep the same heuristic and treat it as a hint, not agent state.
-REX_WORKING_RE = re.compile(r"(Working\s*\(|esc to interrupt|Thinking)", re.IGNORECASE)
+# shim.  Goal mode shows "Pursuing goal"/"tasks on duty" instead of
+# "Working (", so include those; scan only the footer to avoid old scrollback.
+REX_WORKING_RE = re.compile(
+    r"(Working\s*\(|esc to interrupt|Thinking|Pursuing goal|"
+    r"tasks? on duty|goal continues in)",
+    re.IGNORECASE,
+)
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 BACKEND = "auto"
 XDG_RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/omo-watch-{os.getuid()}"
@@ -424,6 +429,23 @@ def rex_block_exists(addr: str) -> bool | None:
     return False
 
 
+def rex_footer(text: str) -> str:
+    """Return the bottom lines of a Rex capture (TUI footer and task rows)."""
+    return "\n".join([line for line in text.splitlines() if line.strip()][-8:])
+
+
+def rex_working(text: str) -> bool:
+    """Derive working/idle from the Rex footer.
+
+    A goal that is blocked on a human or parked on its backstop is not work:
+    report idle so the dedicated blocked/goal-stop branches handle it.
+    """
+    footer = rex_footer(text)
+    if BLOCKED_RE.search(footer) or GOAL_STOP_RE.search(footer):
+        return False
+    return bool(REX_WORKING_RE.search(footer))
+
+
 def rex_term(
     addr: str, payload: dict[str, Any], label: str | None = None
 ) -> TerminalInfo:
@@ -449,7 +471,7 @@ def rex_term(
     omo = is_omo(record_fg)
     state = "idle"
     if omo:
-        state = "working" if REX_WORKING_RE.search(rex_pane_text(addr, 40)) else "idle"
+        state = "working" if rex_working(rex_pane_text(addr, 40)) else "idle"
     return TerminalInfo(
         address=addr,
         agent="omo" if omo else "",

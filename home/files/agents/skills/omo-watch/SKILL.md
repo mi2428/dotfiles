@@ -93,9 +93,12 @@ An omo pane is a live terminal on either backend:
   and the terminal then reports no status.
 - **Rex**: the block's foreground command line is omo. Rex has no agent/status
   field, so the watcher derives `working`/`idle` from the visible footer
-  (the same `Working (` / `esc to interrupt` heuristic as the herdr 0.9 shim)
-  and treats it as a hint, not authoritative state. The block's fish process
-  survives an omo exit; the block only disappears if the user closes it.
+  (`Working (` / `esc to interrupt`, or goal mode's `Pursuing goal` /
+  `tasks on duty` / `goal continues in`) and treats it as a hint, not
+  authoritative state. A `Goal blocked … waiting_human` or `Goal stopped`
+  footer is idle, so the dedicated human-wait and parked-goal branches handle
+  it. The block's fish process survives an omo exit; the block only disappears
+  if the user closes it.
 
 Each poll it asks:
 
