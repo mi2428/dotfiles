@@ -2,6 +2,7 @@
 # SSH_ASKPASS entry point. ssh(1) can only execute a file and passes the prompt
 # as the first argument; the implementation is the private fish function in
 # 30_work.fish.
+set -g __WORK_SSH_NO_AGENT_INIT 1
 source "$HOME/.config/fish/conf.d/30_work.fish"
 if not functions -q work-ssh-askpass
     exit 1
