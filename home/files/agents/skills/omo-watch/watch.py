@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Watch omo terminals hosted by herdr-core (hc) and recover stalled ones.
+"""Watch omo terminals hosted by herdr-core (hc) or Rex Terminal, and recover
+stalled ones.
 
-Discovery is dynamic: every poll reads ``hc ls``, follows live omo terminals
-(optionally filtered by ``--name``/``--project``), keeps ``--pane`` as a
-fallback address, and remembers an address whose omo crashed but whose shell is
-still alive.
+Discovery is dynamic: every poll lists live terminals from every enabled
+backend, follows omo terminals (optionally filtered by ``--name``/``--project``),
+keeps ``--pane`` as a fallback address, and remembers an address whose omo
+crashed but whose shell is still alive.  herdr-core terminals use ``tNN``
+addresses via the ``hc`` CLI; Rex terminals use full ``block:<uuid>`` addresses
+via the ``rex`` CLI.  Both may run on one host, so the watcher multiplexes them
+and dispatches per address.
 
 Recovery kills only the omo foreground process tree; the pane's shell remains.
 It then starts omo with the previous thinking level and submits a mass-ulw
@@ -51,6 +55,46 @@ HC = (
 )
 HC_ENV = dict(os.environ)
 HC_ENV.pop("HC_TERMINAL_ID", None)  # no <hc from=...> tags on typed commands
+HC_OK = bool(shutil.which(HC) or (os.path.isabs(HC) and os.access(HC, os.X_OK)))
+
+
+def find_rex() -> str | None:
+    """Resolve Rex's CLI: explicit pin, Rex pane env, PATH, then macOS app."""
+    pinned = os.environ.get("OMO_WATCH_REX")
+    if pinned:
+        return pinned
+    candidates = []
+    bin_dir = os.environ.get("REX_BIN_DIR")
+    if bin_dir:
+        # Rex sets REX_BIN_DIR in every pane it opens, including a remote host.
+        candidates.append(os.path.join(bin_dir, "rex"))
+    found = shutil.which("rex")
+    if found:
+        candidates.append(found)
+    candidates.append(
+        os.path.join(
+            HOME,
+            "Library/Application Support/com.superlogical.rex/RexServer",
+            "Versions/Current/Rex Server.app/Contents/MacOS/rex",
+        )
+    )
+    for path in candidates:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None
+
+
+REX = find_rex()
+REX_ENV = dict(os.environ)
+# Never let an empty -b fall back to the watcher's own pane.
+REX_ENV.pop("REX_BLOCK", None)
+# Rex block addresses are full IDs; hc addresses never start with this prefix.
+REX_PREFIX = "block:"
+# Rex reports working/idle only through the TUI footer, like the herdr 0.9
+# shim.  Keep the same heuristic and treat it as a hint, not agent state.
+REX_WORKING_RE = re.compile(r"(Working\s*\(|esc to interrupt|Thinking)", re.IGNORECASE)
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+BACKEND = "auto"
 XDG_RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/omo-watch-{os.getuid()}"
 RUNTIME = os.environ.get("OMO_WATCH_RUNTIME") or os.path.join(XDG_RUNTIME, "omo-watch")
 # Pane claims are shared across runtime roots: two watchers (any --pane filters)
@@ -107,7 +151,7 @@ DURATION_TOKEN_RE = re.compile(r"(\d+)\s*([ms])", re.IGNORECASE)
 
 
 class Foreground(TypedDict, total=False):
-    """Foreground process reported by ``hc get``."""
+    """Foreground process reported by ``hc get`` or adapted from Rex."""
 
     argv: list[str]
     cwd: str
@@ -116,14 +160,17 @@ class Foreground(TypedDict, total=False):
 
 
 class StatusInfo(TypedDict, total=False):
-    """Structured herdr status (``app`` plus ``state``)."""
+    """Normalized status (``app`` plus ``state``) from either backend."""
 
     app: str
     state: str
 
 
 class TerminalInfo(TypedDict, total=False):
-    """Subset of a herdr-core terminal record used by the watcher."""
+    """Subset of a terminal record in the normalized hc shape.
+
+    Rex records are adapted into this shape by ``rex_term``.
+    """
 
     address: str
     agent: str
@@ -239,21 +286,190 @@ def hc_json(args: Sequence[str]) -> object | None:
         return None
 
 
-def get_term(addr: str) -> TerminalInfo | None:
-    """Fetch one terminal record by address."""
-    raw = hc_json(["get", addr])
+def backend_enabled(kind: str) -> bool:
+    """Report whether ``kind`` (``hc`` or ``rex``) participates in discovery."""
+    return BACKEND in ("auto", kind)
+
+
+def rex(args: Sequence[str], timeout: float = 30) -> subprocess.CompletedProcess[str]:
+    """Run Rex's CLI with a timeout and without the caller pane as a default."""
+    if not REX:
+        raise FileNotFoundError("rex CLI not found")
+    return subprocess.run(
+        [REX, *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env=REX_ENV,
+        check=False,
+    )
+
+
+def rex_json(args: Sequence[str]) -> object | None:
+    """Run a Rex command that emits JSON and return the decoded payload."""
+    try:
+        proc = rex(args)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def cmdline(pid: int) -> str:
+    """Return a live process's full command line (Rex reports only its head)."""
+    try:
+        proc = subprocess.run(
+            ["ps", "-p", str(pid), "-o", "command="],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return proc.stdout.strip() if proc.returncode == 0 else ""
+
+
+def foreground_argv(foreground: dict[str, Any]) -> list[str]:
+    """Normalize a process record to an argv-shaped list.
+
+    Rex reports ``argv0``/``path``/``script`` rather than ``argv``.  The full
+    command line is needed because omo is identified by its ``--extension``
+    argument, not by the bun executable at argv[0].
+    """
+    argv = [str(part) for part in foreground.get("argv") or []]
+    if argv:
+        return argv
+    synthetic = [
+        str(foreground[key])
+        for key in ("argv0", "path", "script")
+        if foreground.get(key)
+    ]
+    pid = foreground.get("pid")
+    if isinstance(pid, int):
+        line = cmdline(pid)
+        if line:
+            return [line, *synthetic]
+    return synthetic
+
+
+def rex_payload(addr: str) -> dict[str, Any] | None:
+    """Read a Rex terminal block's process payload."""
+    raw = rex_json(["block", "call", "-b", addr, "process"])
+    return cast(dict[str, Any], raw) if isinstance(raw, dict) else None
+
+
+def rex_sessions() -> list[str]:
+    """List Rex session IDs. ``block ls --json`` needs one session at a time."""
+    raw = rex_json(["ls", "--json"])
+    if not isinstance(raw, dict):
+        return []
+    rows = cast(dict[str, Any], raw).get("sessions")
+    if not isinstance(rows, list):
+        return []
+    return [
+        str(row["session_id"])
+        for row in cast(list[object], rows)
+        if isinstance(row, dict) and row.get("session_id")
+    ]
+
+
+def rex_blocks() -> list[dict[str, Any]]:
+    """List every Rex block across all sessions."""
+    found: list[dict[str, Any]] = []
+    for session in rex_sessions():
+        raw = rex_json(["block", "ls", "-s", session, "--json"])
+        if not isinstance(raw, dict):
+            continue
+        rows = cast(dict[str, Any], raw).get("blocks")
+        if not isinstance(rows, list):
+            continue
+        found.extend(
+            cast(dict[str, Any], row)
+            for row in cast(list[object], rows)
+            if isinstance(row, dict)
+        )
+    return found
+
+
+def rex_block_exists(addr: str) -> bool | None:
+    """Report block existence, or ``None`` when the server cannot answer."""
+    raw = rex_json(["ls", "--json"])
     if not isinstance(raw, dict):
         return None
-    return cast(TerminalInfo, raw)
+    rows = cast(dict[str, Any], raw).get("sessions")
+    if not isinstance(rows, list):
+        return None
+    sessions = [
+        str(row["session_id"])
+        for row in cast(list[object], rows)
+        if isinstance(row, dict) and row.get("session_id")
+    ]
+    for session in sessions:
+        listing = rex_json(["block", "ls", "-s", session, "--json"])
+        if not isinstance(listing, dict):
+            continue
+        blocks = cast(dict[str, Any], listing).get("blocks")
+        if not isinstance(blocks, list):
+            continue
+        if any(
+            isinstance(block, dict) and block.get("block_id") == addr
+            for block in cast(list[object], blocks)
+        ):
+            return True
+    return False
 
 
-def ls_terms() -> list[TerminalInfo]:
+def rex_term(
+    addr: str, payload: dict[str, Any], label: str | None = None
+) -> TerminalInfo:
+    """Adapt a Rex process payload to the terminal record shape."""
+    raw_foreground = payload.get("foreground")
+    foreground = (
+        dict(cast(dict[str, Any], raw_foreground))
+        if isinstance(raw_foreground, dict)
+        else {}
+    )
+    argv = foreground_argv(foreground)
+    pid = foreground.get("pid")
+    record_fg: Foreground = {
+        "argv": argv,
+        "cwd": str(foreground.get("cwd") or ""),
+        "name": str(
+            foreground.get("name")
+            or (os.path.basename(argv[0]) if argv else "")
+        ),
+    }
+    if isinstance(pid, int):
+        record_fg["pid"] = pid
+    omo = is_omo(record_fg)
+    state = "idle"
+    if omo:
+        state = "working" if REX_WORKING_RE.search(rex_pane_text(addr, 40)) else "idle"
+    return TerminalInfo(
+        address=addr,
+        agent="omo" if omo else "",
+        cwd=record_fg.get("cwd") or "",
+        foreground=record_fg,
+        name=label or addr,
+        state="live",
+        status={"app": "omo" if omo else "unknown", "state": state},
+        where="",
+    )
+
+
+def ls_terms_hc() -> list[TerminalInfo]:
     """List every live herdr-core terminal visible to ``hc``."""
+    if not backend_enabled("hc") or not HC_OK:
+        return []
     raw = hc_json(["ls"])
     if not isinstance(raw, dict):
         return []
-    payload = cast(dict[str, Any], raw)
-    rows = payload.get("terminals")
+    rows = cast(dict[str, Any], raw).get("terminals")
     if not isinstance(rows, list):
         return []
     return [
@@ -263,8 +479,83 @@ def ls_terms() -> list[TerminalInfo]:
     ]
 
 
+def ls_terms_rex() -> list[TerminalInfo]:
+    """List every live Rex terminal, with omo state derived from its footer."""
+    if not backend_enabled("rex") or not REX:
+        return []
+    found: list[TerminalInfo] = []
+    for block in rex_blocks():
+        flavor = str(block.get("flavor") or "")
+        # Other block types (editors, documents) are not terminals.
+        if not flavor.startswith("com.superlogical.terminal"):
+            continue
+        addr = block.get("block_id")
+        if not isinstance(addr, str) or not addr:
+            continue
+        payload = rex_payload(addr)
+        if payload is None:
+            continue
+        label = block.get("label")
+        found.append(
+            rex_term(addr, payload, str(label) if label else None)
+        )
+    return found
+
+
+def ls_terms() -> list[TerminalInfo]:
+    """List live terminals from every enabled backend."""
+    return [*ls_terms_hc(), *ls_terms_rex()]
+
+
+def get_term_rex(addr: str) -> TerminalInfo | None:
+    """Fetch one Rex block record, mapping a closed block to ``state=gone``."""
+    payload = rex_payload(addr)
+    if payload is None:
+        # A transient API failure must not look like an absent omo: keep the
+        # target's session and recovery budget by returning None.
+        payload = rex_payload(addr)
+    if payload is not None:
+        return rex_term(addr, payload)
+    exists = rex_block_exists(addr)
+    if exists is None or exists:
+        return None
+    return TerminalInfo(address=addr, state="gone")
+
+
+def get_term(addr: str) -> TerminalInfo | None:
+    """Fetch one terminal record by address from its owning backend."""
+    if addr.startswith(REX_PREFIX):
+        if not backend_enabled("rex") or not REX:
+            return None
+        return get_term_rex(addr)
+    if not backend_enabled("hc") or not HC_OK:
+        return None
+    raw = hc_json(["get", addr])
+    if not isinstance(raw, dict):
+        return None
+    return cast(TerminalInfo, raw)
+
+
+def rex_pane_text(addr: str, lines: int = 120) -> str:
+    """Capture the tail of a Rex terminal block."""
+    try:
+        proc = rex(["capture", "-b", addr, "--trim"], timeout=20)
+    except (subprocess.TimeoutExpired, OSError):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    text = ANSI_RE.sub("", proc.stdout)
+    return "\n".join(text.splitlines()[-lines:])
+
+
 def pane_text(addr: str, lines: int = 120) -> str:
     """Capture the tail of a pane, or an empty string when it is unreadable."""
+    if addr.startswith(REX_PREFIX):
+        if not backend_enabled("rex"):
+            return ""
+        return rex_pane_text(addr, lines)
+    if not backend_enabled("hc") or not HC_OK:
+        return ""
     try:
         proc = hc(["read", addr, "--lines", str(lines)], timeout=20)
     except (subprocess.TimeoutExpired, OSError):
@@ -847,24 +1138,54 @@ def fallback_error(mode: str, evidence: dict[str, Any]) -> str:
     if mode == "frozen-working":
         return (
             f"TUI が 'Working' 表示のまま {evidence.get('frozen_seconds')}秒 "
-            f"応答していません (herdr status={evidence.get('state')})"
+            f"応答していません (status={evidence.get('state')})"
         )
     if mode == "blocked-at-prompt":
         return (
             f"ゴール継続が人間待ちのまま {evidence.get('blocked_seconds')}秒 "
-            f"停止しています (herdr status={evidence.get('state')}, "
+            f"停止しています (status={evidence.get('state')}, "
             f"footer={evidence.get('blocked')})"
         )
     return f"{mode}: {json.dumps(evidence, ensure_ascii=False)}"
 
 
 def send_text(addr: str, text: str, timeout: float = 90) -> bool:
-    """Type text into a pane and report whether ``hc`` accepted it."""
+    """Type text into a pane, submit it, and report whether it was accepted."""
+    if addr.startswith(REX_PREFIX):
+        if not backend_enabled("rex"):
+            return False
+        # Rex writes the text as raw bytes; LF is not an Enter key.  A TUI may
+        # insert it into the prompt or submit at it depending on version, so
+        # flatten the mass-ulw handoff to one line and submit with one Enter.
+        payload = " ".join(line.strip() for line in text.splitlines() if line.strip())
+        try:
+            typed = rex(["send", "-b", addr, payload or text], timeout=timeout)
+            if typed.returncode != 0:
+                return False
+            time.sleep(0.3)
+            return rex(["send-key", "-b", addr, "enter"], timeout=20).returncode == 0
+        except (subprocess.TimeoutExpired, OSError):
+            return False
     try:
         proc = hc(["send", addr, text], timeout=timeout)
     except (subprocess.TimeoutExpired, OSError):
         return False
     return proc.returncode == 0
+
+
+def send_key(addr: str, key: str, timeout: float = 10) -> bool:
+    """Press one key in a pane (``enter``, ``ctrl+c``, ...)."""
+    if addr.startswith(REX_PREFIX):
+        if not backend_enabled("rex"):
+            return False
+        try:
+            return rex(["send-key", "-b", addr, key], timeout=timeout).returncode == 0
+        except (subprocess.TimeoutExpired, OSError):
+            return False
+    try:
+        return hc(["keys", addr, key], timeout=timeout).returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return False
 
 
 def kill_tree(root: int) -> list[int]:
@@ -1155,8 +1476,9 @@ def evaluate(
             continue
         info = get_term(address)
         if info is None:
-            # hc timed out or the core restarted: keep this target's session,
-            # recovery budget, and thinking level instead of forgetting them.
+            # The backend timed out or its server restarted: keep this target's
+            # session, recovery budget, and thinking level instead of forgetting
+            # them.
             continue
         if info.get("state") != "live":
             log(f"{address}: target gone; dropping")
@@ -1486,10 +1808,7 @@ def recover(
         target.boot_until = now + 60
         return
     if not send_text(addr, launch):
-        try:
-            hc(["keys", addr, "ctrl+c"], timeout=10)
-        except (subprocess.TimeoutExpired, OSError):
-            pass
+        send_key(addr, "ctrl+c")
         time.sleep(0.5)
         if not send_text(addr, launch):
             log(f"{addr}: failed to launch {launch!r}")
@@ -1516,15 +1835,9 @@ def recover(
         return
     log(f"{addr}: submitting handoff prompt")
     if not send_text(addr, prompt, timeout=120):
-        try:
-            hc(["keys", addr, "enter"], timeout=10)
-        except (subprocess.TimeoutExpired, OSError):
-            pass
+        send_key(addr, "enter")
     if not turn_started(addr):
-        try:
-            hc(["keys", addr, "enter"], timeout=10)
-        except (subprocess.TimeoutExpired, OSError):
-            pass
+        send_key(addr, "enter")
         if not turn_started(addr, 60):
             log(f"{addr}: handoff prompt did not start a turn")
             target.boot_until = now + 300
@@ -1559,6 +1872,8 @@ def select(
 
 def run(args: argparse.Namespace) -> int:
     """Run the watch loop (or a single forced recovery) until interrupted."""
+    global BACKEND
+    BACKEND = args.backend
     try:
         os.makedirs(RUNTIME, mode=0o700, exist_ok=True)
         if os.stat(RUNTIME).st_uid != os.getuid():
@@ -1580,7 +1895,10 @@ def run(args: argparse.Namespace) -> int:
         lock.write(f"{os.getpid()}\n")
         lock.flush()
         log(
-            f"watchdog start: pane={args.pane or '-'} name={args.name or '-'} "
+            f"watchdog start: backend={args.backend} "
+            f"hc={'on' if backend_enabled('hc') and HC_OK else 'off'} "
+            f"rex={REX if backend_enabled('rex') and REX else 'off'} "
+            f"pane={args.pane or '-'} name={args.name or '-'} "
             f"project={args.project or '-'} poll={args.poll} stall={args.stall} "
             f"context={args.context_grace}s/{args.context_max_defers} "
             f"dry_run={args.dry_run}"
@@ -1672,7 +1990,16 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         metavar="ADDR",
         help="fallback pane address to keep alive",
     )
-    parser.add_argument("--name", help="only omo terminals with this hc name")
+    parser.add_argument(
+        "--backend",
+        choices=("auto", "hc", "rex"),
+        default="auto",
+        help="terminal backend to read (default: every backend available)",
+    )
+    parser.add_argument(
+        "--name",
+        help="only omo terminals with this name (Rex: the block label)",
+    )
     parser.add_argument(
         "--project", help="only targets whose foreground cwd is this project"
     )
