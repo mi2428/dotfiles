@@ -11,8 +11,8 @@
 
   xdg.configFile."ghostty/config".text = lib.mkAfter "\nfont-size = 14\n";
 
-  # Only the work Mac reaches the work bastions, so only it gets the
-  # 1Password SSH agent. ~/.ssh/config includes this file at the top level.
+  # Only the work Mac reaches the work 1Password agent, so only it gets this
+  # fragment. ~/.ssh/config includes this file at the top level.
   home.file = lib.mkIf (hostName == "macos-work") {
     ".ssh/config.d/1password.cf" = {
       force = true;
