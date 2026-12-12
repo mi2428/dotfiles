@@ -25,7 +25,7 @@ in
   home.username = userName;
   home.homeDirectory = homeDirectory;
   home.stateVersion = "25.05";
-  xdg.configFile."ghostty/config".text = lib.mkAfter "\nfont-size = 12\n";
+  xdg.configFile."ghostty/config".text = lib.mkAfter "\nfont-size = 11\n";
   # Activation integrations use OS-managed Herdr and AI tools from the caller's PATH.
   home.emptyActivationPath = false;
   # Secret archives may contain a macOS-only pinentry path.
@@ -116,6 +116,16 @@ in
       echo 'Herdr app needs herdr-core (hc)' >&2
       exit 1
     }
+  '';
+  # Herdr rewrites settings.json while it runs. Keep the terminal font
+  # declarative by atomically replacing the file from dotfiles on every
+  # activation instead of linking the app home into the Nix store.
+  home.activation.installHerdrAppSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    herdr_app_home="$HOME/.config/herdr-app"
+    install -d -m 0700 "$herdr_app_home"
+    tmp=$(mktemp "$herdr_app_home/settings.json.XXXXXX")
+    install -m 0600 ${../files/config/herdr-app/settings.json} "$tmp"
+    mv -f "$tmp" "$herdr_app_home/settings.json"
   '';
   # Walker, Elephant, and Loupe are pacman-owned; run task pacman.sync before
   # switching profiles. Walker needs Elephant's GApplication service.
