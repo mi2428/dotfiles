@@ -36,6 +36,16 @@ end
 configure_trackpad("apple-mtp-multi-touch")
 configure_trackpad("apple-spi-trackpad")
 
+-- The Bluetooth Magic Trackpad is an external touchpad to libinput
+-- (ID_INPUT_TOUCHPAD=1, ID_INPUT_TOUCHPAD_INTEGRATION=external), so it inherits
+-- input:sensitivity above and the touchpad accel path. Its large surface makes
+-- that 0.8 too fast to land on small targets; 0.5 is roughly 0.63x. Retune this
+-- value alone, so the mice and the internal trackpad keep their own speed.
+hl.device({
+  name = "apple-inc.-magic-trackpad",
+  sensitivity = 0.5,
+})
+
 -- Terminals keep their own window rules because Omarchy tunes each one for its
 -- internal multiplier: Ghostty scales precise (touchpad) deltas 10x before
 -- converting them to lines, while Alacritty, kitty, and foot consume them as
