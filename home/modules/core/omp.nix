@@ -2,7 +2,8 @@
 let
   source = ../../files/config/omp;
   gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
-  defaultProvider = if hostName == "macos-work" then "sakura-work" else "sakura";
+  workHost = import ../../lib/sakura-work-hosts.nix { inherit hostName; };
+  defaultProvider = if workHost then "sakura-work" else "sakura";
   modelSource = builtins.readFile (source + /models.yml);
   workProviderPattern = "  sakura-work:\n    baseUrl: https://sakura-ai-engine-gateway.tailef845a.ts.net/v1";
   modelsConfig = lib.replaceStrings

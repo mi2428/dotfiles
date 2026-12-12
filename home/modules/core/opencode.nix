@@ -25,7 +25,8 @@ let
   slimOpenAIModels = openAIModels // {
     "gpt-5.6-terra".settings.reasoningEffort = "xhigh";
   };
-  defaultSakuraProvider = if hostName == "macos-work" then "sakura-work" else "sakura";
+  workHost = import ../../lib/sakura-work-hosts.nix { inherit hostName; };
+  defaultSakuraProvider = if workHost then "sakura-work" else "sakura";
   gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
 
   # OpenCode variants must match the gateway's accepted reasoning_effort
@@ -92,7 +93,7 @@ let
   mkProviders = models: {
     openai = { inherit models; };
     sakura = mkSakuraProvider "Sakura" "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1";
-  } // lib.optionalAttrs (hostName == "macos-work" || hostName == "omarchy") {
+  } // lib.optionalAttrs workHost {
     sakura-work = mkSakuraProvider "Sakura Work" gatewayUrl;
   };
 
@@ -343,7 +344,18 @@ let
   showmeSkill = ../../files/agents/skills/showme;
   xrefTraceSkill = ../../files/agents/skills/xref-trace;
   omoWatchSkill = ../../files/agents/skills/omo-watch;
-  slimOpenCodePluginConfig = ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc;
+  # The seed lists the base provider; work hosts get their default substituted,
+  # the same way omo.jsonc does.
+  slimOpenCodePluginConfig =
+    if workHost then
+      pkgs.writeText "oh-my-opencode-slim.jsonc" (
+        lib.replaceStrings
+          [ "sakura/" ]
+          [ "${defaultSakuraProvider}/" ]
+          (builtins.readFile ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc)
+      )
+    else
+      ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc;
   ensureOpenCodeServices = ../../../scripts/ensure-opencode-services.sh;
 
   ponytail = pkgs.applyPatches {

@@ -2,7 +2,8 @@
 let
   source = ../../files/config/omo;
   gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
-  defaultSakuraProvider = if hostName == "macos-work" || hostName == "omarchy" then "sakura-work" else "sakura";
+  workHost = import ../../lib/sakura-work-hosts.nix { inherit hostName; };
+  defaultSakuraProvider = if workHost then "sakura-work" else "sakura";
   usesWorkProvider = defaultSakuraProvider == "sakura-work";
   modelsConfig = builtins.fromJSON (builtins.readFile (source + /models.json));
   sakuraWorkProvider = modelsConfig.providers.sakura // {
