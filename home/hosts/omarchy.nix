@@ -42,6 +42,18 @@ in
     source = ../files/config/hypr/omarchy/bindings.lua;
     force = true;
   };
+  # This machine's display layout; other hosts have different monitors.
+  xdg.configFile."hypr/monitors.lua" = {
+    source = ../files/config/hypr/omarchy/monitors.lua;
+    force = true;
+  };
+  # The US semicolon key is swapped with colon through a keymap, built below
+  # from this custom layout into input:kb_file.
+  xdg.configFile."hypr/input.lua" = {
+    source = ../files/config/hypr/omarchy/input.lua;
+    force = true;
+  };
+  xdg.configFile."xkb/symbols/usquote".source = ../files/xkb/symbols/usquote;
   xdg.configFile."walker/config.toml".source = ../files/config/walker/config.toml;
   xdg.configFile."walker/themes/catppuccin-mocha/style.css".source =
     ../files/config/walker/themes/catppuccin-mocha/style.css;
@@ -81,6 +93,21 @@ in
     fi
     test -f /usr/share/omarchy/default/hypr/bootstrap.lua
   '';
+  # input:kb_file needs a compiled keymap, and xkbcommon resolves usquote from
+  # the linked symbols directory. Regenerate it whenever the layout changes.
+  home.activation.compileUsQuoteKeymap = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if command -v xkbcli >/dev/null 2>&1; then
+      keymap_dir="${config.home.homeDirectory}/.local/share/dotfiles"
+      mkdir -p "$keymap_dir"
+      XKB_CONFIG_EXTRA_PATH="${config.home.homeDirectory}/.config/xkb" \
+        xkbcli compile-keymap --layout usquote --options ctrl:nocaps \
+          > "$keymap_dir/usquote.xkb.tmp"
+      mv -f "$keymap_dir/usquote.xkb.tmp" "$keymap_dir/usquote.xkb"
+    else
+      echo 'xkbcli not found; leaving the usquote keymap unchanged' >&2
+    fi
+  '';
+
   home.activation.installHerdrApp = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     if [ ! -x "$HOME/.local/bin/herdr-app" ]; then
       HERDR_RELEASES_URL=https://releases.herdr.dev sh ${herdrAppInstaller}

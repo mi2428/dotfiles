@@ -2,6 +2,8 @@
 set -euo pipefail
 
 # Cycle this MBP's logical display sizes without changing its native 120 Hz mode.
+# hypr/monitors.lua is Home Manager-owned, so the chosen width goes to the state
+# file that file reads; the reload re-places the external displays around it.
 instance=$(hyprctl instances -j | jq -er '
   if length == 1 then .[0].instance else error("Expected one Hyprland session") end')
 
@@ -32,21 +34,17 @@ case "$(display_width)" in
     ;;
 esac
 
-config="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/monitors.lua"
-if [[ ! -f $config || ! -w $config || -L $config ]]; then
-  echo 'Expected a writable monitors.lua file, not a symlink' >&2
-  exit 1
-fi
-temporary=$(mktemp "$config.XXXXXX")
+state_root="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors"
+state_file="$state_root/mbp-width"
+mkdir -p -- "$state_root"
+previous=$(cat -- "$state_file" 2>/dev/null || true)
+temporary=$(mktemp "$state_root/.mbp-width.XXXXXX")
 trap 'rm -f -- "$temporary"' EXIT
-awk -v width="$width" '
-  /^local logical_width = (2294|2704|3024)$/ { $0 = "local logical_width = " width; count++ }
-  { print }
-  END { if (count != 1) { print "Expected one logical_width preset in monitors.lua" > "/dev/stderr"; exit 1 } }
-' "$config" >"$temporary"
-chmod --reference="$config" "$temporary"
-cp -pT --remove-destination -- "$config" "$config.before-resolution-toggle"
-mv -fT -- "$temporary" "$config"
+printf '%s\n' "$width" >"$temporary"
+chmod 0644 -- "$temporary"
+mv -fT -- "$temporary" "$state_file"
+trap - EXIT
+
 if hyprctl -i "$instance" reload; then
   for _ in {1..20}; do
     if [[ $(display_width) == "$width" ]]; then
@@ -56,7 +54,11 @@ if hyprctl -i "$instance" reload; then
     sleep 0.05
   done
 fi
-echo 'Display change failed; restoring previous monitors.lua' >&2
-mv -fT -- "$config.before-resolution-toggle" "$config"
+echo 'Display change failed; restoring the previous display size' >&2
+if [[ -n $previous ]]; then
+  printf '%s\n' "$previous" >"$state_file"
+else
+  rm -f -- "$state_file"
+fi
 hyprctl -i "$instance" reload
 exit 1

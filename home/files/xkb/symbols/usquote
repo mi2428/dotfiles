@@ -1,0 +1,7 @@
+// US layout with the semicolon key's levels swapped: unshifted colon,
+// shifted semicolon. hypr/input.lua compiles this into input:kb_file.
+default partial alphanumeric_keys
+xkb_symbols "basic" {
+    include "us(basic)"
+    key <AC10> { [ colon, semicolon ] };
+};

@@ -1,5 +1,10 @@
 hl.config({
   input = {
+    -- The usquote keymap swaps the semicolon key's colon and semicolon levels.
+    -- input:kb_file wins over kb_layout, kb_variant and kb_options, so the
+    -- keymap compiled from files/xkb/symbols/usquote already includes the
+    -- ctrl:nocaps option below.
+    kb_file = (os.getenv("HOME") or "") .. "/.local/share/dotfiles/usquote.xkb",
     -- Match Karabiner: Caps Lock becomes Control; left Control is unchanged.
     kb_options = "ctrl:nocaps",
     sensitivity = 0.8,

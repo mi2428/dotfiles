@@ -5,6 +5,16 @@ o.rebind("CTRL + SPACE", "Toggle Japanese input", "omarchy-input-method cycle")
 o.rebind("SUPER + SPACE", "Launcher", "walker")
 o.rebind("SUPER + ALT + SPACE", "Omarchy menu", { menu = "root" })
 
+-- Hyprland 0.57.2 claims a modifier press that only partially matches a
+-- modifier-only chord, so a lone Shift never reaches the client and shifted
+-- typing can swallow the next key. auto_consuming keeps each chord working
+-- while letting the partial match (Shift alone) through.
+o.rebind("SHIFT + XF86MonBrightnessUp", "Brightness maximum", "omarchy-brightness-display 100%", { locked = true, repeating = true, auto_consuming = true })
+o.rebind("SHIFT + XF86MonBrightnessDown", "Brightness minimum", "omarchy-brightness-display 1%", { locked = true, repeating = true, auto_consuming = true })
+o.rebind("SHIFT + XF86AudioMute", "Switch audio output", "omarchy-audio-output-switch", { locked = true, auto_consuming = true })
+o.rebind("SHIFT + XF86AudioPause", "Switch media source", "omarchy-audio-source-switch", { locked = true, auto_consuming = true })
+o.rebind("SHIFT + XF86AudioPlay", "Switch media source", "omarchy-audio-source-switch", { locked = true, auto_consuming = true })
+
 -- Skip the compositor's layer fade: Walker should appear and disappear instantly.
 hl.layer_rule({ match = { namespace = "walker" }, no_anim = true, animation = "none" })
 
@@ -27,9 +37,9 @@ local function send_key(mods, key)
   end, { timeout = 50, type = "oneshot" })
 end
 
--- Physical US semicolon: change only the unmodified and Shift combinations.
-hl.bind("code:47", function() send_key("SHIFT", "code:47") end, { repeating = true })
-hl.bind("SHIFT + code:47", function() send_key("", "code:47") end, { repeating = true })
+-- The semicolon/colon swap lives in the keyboard keymap (hypr/input.lua
+-- input:kb_file, built from xkb/symbols/usquote). Doing it with synthetic keys
+-- made Hyprland 0.57.2 drop the key typed right after the synthetic colon.
 
 -- Preserve Omarchy's left Command actions; only right Command sends arrows.
 -- Modified Command chords keep Omarchy's defaults.
