@@ -92,7 +92,7 @@ let
   mkProviders = models: {
     openai = { inherit models; };
     sakura = mkSakuraProvider "Sakura" "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1";
-  } // lib.optionalAttrs (hostName == "macos-work") {
+  } // lib.optionalAttrs (hostName == "macos-work" || hostName == "omarchy") {
     sakura-work = mkSakuraProvider "Sakura Work" gatewayUrl;
   };
 

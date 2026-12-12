@@ -54,3 +54,9 @@ providers:
     api: openai-completions
     auth: none
     models: *sakuraModels
+    # The status line prints only the model name, so name the work route there.
+    modelOverrides:
+      preview/GLM-5.3-Flash:
+        name: Sakura GLM-5.3-Flash (work)
+      preview/DeepSeek-V4.1-Flash-1017:
+        name: Sakura DeepSeek V4.1 Flash 1017 (work)
