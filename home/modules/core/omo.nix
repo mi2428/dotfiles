@@ -2,11 +2,15 @@
 let
   source = ../../files/config/omo;
   gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
-  defaultSakuraProvider = if hostName == "macos-work" then "sakura-work" else "sakura";
+  defaultSakuraProvider = if hostName == "macos-work" || hostName == "omarchy" then "sakura-work" else "sakura";
+  usesWorkProvider = defaultSakuraProvider == "sakura-work";
   modelsConfig = builtins.fromJSON (builtins.readFile (source + /models.json));
   sakuraWorkProvider = modelsConfig.providers.sakura // {
     name = "Sakura AI Engine Work";
     baseUrl = gatewayUrl;
+    # The status line prints only the model name, so mark the work route there.
+    models = map (model: model // { name = "${model.name} (work)"; })
+      modelsConfig.providers.sakura.models;
   };
   modelsJson = pkgs.writeText "omo-models.json" (builtins.toJSON (modelsConfig // {
     providers = modelsConfig.providers // {
@@ -18,8 +22,10 @@ let
     defaultProvider = defaultSakuraProvider;
   }));
   omoConfig = pkgs.writeText "omo-omo.jsonc" (lib.replaceStrings
-    [ "sakura/" ]
-    [ "${defaultSakuraProvider}/" ]
+    ([ "sakura/" ]
+      ++ lib.optional usesWorkProvider ''"display_name": "Sakura GLM-5.3 max"'')
+    ([ "${defaultSakuraProvider}/" ]
+      ++ lib.optional usesWorkProvider ''"display_name": "Sakura GLM-5.3 max (work)"'')
     (builtins.readFile (source + /omo.jsonc)));
 in
 {
