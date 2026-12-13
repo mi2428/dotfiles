@@ -647,7 +647,15 @@ if command -sq btop
                 set config "$base"
             end
         end
-        command btop -c "$config" $argv
+        # A -c config makes btop skip the user theme directory, so name it.
+        # Resolve themes next to the real config, not the symlinked one, and
+        # only pass --themes-dir where btop supports it (1.4.6 and later).
+        set -l themedir (path dirname "$source")/themes
+        if test -d "$themedir"; and command btop --help 2>/dev/null | string match -q -- '*--themes-dir*'
+            command btop --themes-dir "$themedir" -c "$config" $argv
+        else
+            command btop -c "$config" $argv
+        end
     end
 end
 
