@@ -48,7 +48,7 @@ When in doubt, write the page. A one-screen answer that was worth researching is
      file:
 
      ```
-     [^7]: [`desiredstate.go:46-58`](<permalink>/nfed/frr/desiredstate.go#L46-L58)
+     [^7]: [`nfed/frr/desiredstate.go:46-58`](<permalink>/nfed/frr/desiredstate.go#L46-L58)
      ```
 
      A page with two `desiredstate.go` files simply has two footnotes with different paths;
