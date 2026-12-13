@@ -474,6 +474,8 @@ in
       ".local/bin/hc" = mkLink ../../files/agents/skills/omo-watch/bin/hc;
       ".agents/commands/showme.md" = mkLink ../../files/config/opencode/commands/showme.md;
       ".claude/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
+      ".claude/skills/showme" = mkLink showmeSkill;
+      ".codex/skills/showme" = mkLink showmeSkill;
     };
 
     # Install the shared Todo package once. Slim links to this package so it
