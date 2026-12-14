@@ -18,7 +18,9 @@ description: >
   `Allow once` only while the `→` selection is on it, and hold anything that
   touches another session. Use when asked to babysit, watch, supervise, or
   auto-recover omo, or when a long omo run must survive provider stalls and
-  crashes.
+  crashes. It also guards tmpfs/RAM and disk pressure, reclaims stale /tmp
+  scratch with an age-and-reference check, and reports OOM kills that the
+  pane's status cannot show.
 argument-hint: "[--backend auto|hc|rex] [--pane ADDR] [--name NAME] [--project DIR] [--launch-pane ADDR=CMD]"
 ---
 
@@ -489,10 +491,10 @@ addr=<pane address>          # tNN (hc) or block:<uuid> (Rex)
 rex=${OMO_WATCH_REX:-${REX_BIN_DIR:+$REX_BIN_DIR/rex}}
 rex=${rex:-$(command -v rex)}
 sess_dir=~/.omo/agent/sessions/--<project path with / as ->--
-prev_size= last_emit=0 last_sig=
+prev_size= last_emit=0 last_sig= last_st=
 FLOOR=300        # seconds between transition-driven reports
 ACTIVE_GAP=1200  # progress summary while the session grows
-IDLE_GAP=3600    # liveness line when nothing changes
+IDLE_GAP=1800    # liveness line when nothing changes
 while :; do
   now=$(date +%s)
   if [[ $addr == block:* ]]; then
@@ -514,6 +516,8 @@ while :; do
   sess=$(stat -f %z "$sess_file" 2>/dev/null || stat -c %s "$sess_file")
   grow=0; [ -n "$prev_size" ] && grow=$((sess - prev_size)); prev_size=$sess
   sig="$st|$dag|$act"; emit=0
+  if [ "$st" = idle ] && [ "$last_st" = working ]; then emit=1; fi
+  last_st=$st
   if [ "$sig" != "$last_sig" ] && [ $((now - last_emit)) -ge $FLOOR ]; then emit=1; fi
   if [ "$grow" -ne 0 ] && [ $((now - last_emit)) -ge $ACTIVE_GAP ]; then emit=1; fi
   if [ $((now - last_emit)) -ge $IDLE_GAP ]; then emit=1; fi
@@ -534,6 +538,101 @@ chat while it matters. Bash + the backend CLI + `jq` are enough: the pane text
 and the process record are the whole interface, so extra fields or filters stay
 a one-line edit. On Rex the state is the same footer heuristic the watcher
 uses, so treat a `working` report as a hint until the session file grows.
+
+## Resource guard: tmpfs, OOM, and disk
+
+`/tmp` and `/run/user/<uid>` are tmpfs: every byte written there is RAM,
+not disk. An omo run whose children build trees under `/tmp` can push the
+host into the OOM killer while the pane still reports `working`, so treat
+resource pressure as a loop of its own, not as a recovery trigger.
+
+### Evidence that survives a kill
+
+- A cgroup kill appears in the user journal as
+  `Failed with result 'oom-kill'` on a `senpi-host-*.scope` line.
+- `/proc/vmstat`'s `oom_kill` counter can stay `0` for those kills; do not
+  use it as the detector.
+- `df -h /tmp` separates the two problems: a large `/tmp` with a healthy
+  `/` is RAM pressure, and that pressure decides which process dies next.
+
+Detect incrementally, keep the last matched line, and alert only when the
+line changes:
+
+```bash
+journalctl --since '-10 min' -q --no-pager \
+  | rg -i 'oom-kill|Out of memory|Killed process' | tail -1
+```
+
+### Thresholds
+
+Poll every 120s and emit once per state transition (ok → warn → crit), with
+the top three RSS processes in the alert. Percentages miss a small file that
+is huge in RAM, so cap tmpfs absolutely as well:
+
+| Signal | warn | crit |
+|---|---|---|
+| `MemAvailable` | < 3000 MB | < 1500 MB |
+| swap used | >= 70% | >= 85% |
+| `/tmp` used | >= 6 GB | >= 10 GB |
+| `/run/user/<uid>` used | >= 2 GB | >= 2.8 GB |
+| any watched fs | >= 85% | >= 90% |
+
+### Reclaim classes
+
+`resguard.sh` in this skill directory deletes only the classes below, after
+the stated age floor, and never `$R/tmp` (live run roots) or another
+project's tree:
+
+| Candidate | Floor | Safety |
+|---|---|---|
+| `/tmp/<dir>` scratch, not dot-prefixed and not a runtime/cache path | 1h | no process cwd inside (`readlink /proc/*/cwd`), `fuser -s` clean, >= 1 MiB |
+| names matching `*exp*`, `*chaos*`, `*evidence*`, `*probe*` | 12h | same checks; these may hold measurement evidence |
+| `.…-00000000.bun-chrome`, `.org.chromium.*`, `.com.google.Chrome.*` | 15m | `fuser -s` clean; a leaked browser profile is ~150 MB |
+| `/tmp/tmp.??????????`, `omp-sshots-*`, `omowright-*` | 1h | `fuser -s` clean |
+
+Log every removal with its size. Emit one `CLEAN reclaimed NM /tmp` line
+only when a pass frees >= 300 MB, or the notify regex gets disabled; rotate
+the guard log near 1 MB and `watch.log` near 5 MB. Start it as its own
+service:
+
+```bash
+# bash tool: name=omo-resguard, pty=false, ready log="resguard start",
+# notify regex="ALERT |CLEAN reclaimed"
+exec bash ~/.agents/skills/omo-watch/resguard.sh
+```
+
+The first pass runs immediately on start, which is the self-test hook:
+create an old, unreferenced directory, restart the service, and confirm
+both the `rm` line and the removed path.
+
+```bash
+mkdir -p /tmp/resguard-selftest
+head -c 3000000 /dev/zero > /tmp/resguard-selftest/blob
+touch -d '3 hours ago' /tmp/resguard-selftest /tmp/resguard-selftest/blob
+# restart, then: rg resguard-selftest "$R/resguard.log"
+```
+
+### Tell the watched omo, then measure
+
+A cleanup loop cannot stop the producer. Submit one line to the pane
+(`hc send`/`rex send`, then enter) that names the rule, the replacement
+path, and the propagation requirement:
+
+- scratch belongs in the project's `.work/scratch/<node>/` on disk and is
+  removed when the node finishes; `/tmp` and `/run/user/<uid>` are banned;
+- child prompts and plan files must carry the same constraint — a running
+  child needs a steer, an unstarted one a definition amend;
+- the pane deletes its own finished-wave scratch and reports `df -h /tmp`.
+
+Then measure, do not trust the reply: file mtimes, `df -h /tmp`, and a
+sample of the new scratch paths. A child that answers "I created no
+scratch" is checked against the filesystem, not the sentence.
+
+`session=+0B` in a report is not a stall while a child node works: the
+orchestrator's session file does not grow during a child turn. Use the
+child's fresh artifacts and CPU as the progress signal, and emit the
+`working` → `idle` transition outside the cadence floor — a completed goal
+parks the pane at the prompt, which is exactly when supervision is needed.
 
 ## Operate
 
