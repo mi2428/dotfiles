@@ -1,86 +1,76 @@
 ---
 name: showme
 description: >-
-  Writes a durable, visually dense report page for /showme into the private showme site (~/io/showme),
-  and answers quick questions in chat with an SVG or a table.
-  Use for /showme, "調べたことを残して", code tours, design reviews, spike write-ups, or any request
-  to document what was read. The page is published at localhost:8130 with metadata, tags, and figures.
-  Never leaves an HTML file in /tmp; the report is the deliverable.
+  Explains a topic with the clearest static visual and writes durable HTML reports that stand on
+  their own months later. Use for /showme, 図解して, 可視化して, a table of values, 簡単に or ASCII,
+  and for 調査して残して, コードツアー, 設計レビュー, spike, あのとき調べた when the findings should be
+  kept. SVG for non-trivial explanations, terminal ASCII for explicitly simple requests, a text
+  table when values are the point. When the showme-docs skill is installed, its site supplies the
+  mechanics and publishing.
 ---
 
 # showme
 
-The artifact is a page in `~/io/showme`, not a file in `/tmp` and not a chat message.
-The page is read months later by someone who forgot what was investigated.
+The medium follows the request. A report follows the reader who forgot.
 
 ## Choose the output
 
 | Request | Output |
 |---|---|
-| `/showme`, 調査して残して, コードツアー, 設計レビュー, spike, "あのとき調べた" | **Report page** in `~/io/showme` |
-| quick question that needs one picture (図解して, 可視化して) and no durable artifact | chat: one `svg` block, or a Markdown table |
-| explicitly "簡単に/ASCII/plain" | chat: one `text` block, box drawing |
+| `/showme`, 図解して, 可視化して, explain a structure | one inline `svg` block, chart-like and labelled |
+| 簡単に, シンプルに, ASCIIで, ターミナルで, plain, textで, a trivial table or short flow | one `text` block with box drawing |
+| values to compare, no shape to show | a Markdown table |
+| HTML, rich report, レポートにして, ブラウザで見せて | HTML report |
+| 調査して残して, コードツアー, 設計レビュー, spike, あのとき調べた | HTML report |
 
-When in doubt, write the page. A one-screen answer that was worth researching is worth a page.
+When in doubt, write the report. A one-screen answer that was worth researching is worth a page.
 
-## Report workflow
+When the `showme-docs` skill is installed, the report is a page on that skill's published site and
+its mechanics win: `make new`, `make build`, `figcheck`, `make publish`, `tags.txt`, the nav, and
+the repository paths all come from `showme-docs`. The quality rules below still apply, because they
+are what makes a report readable rather than merely published.
 
-1. Read the code, not the old report. The page must be re-derivable from the repository.
-   For a re-run of an earlier report, start from its HTML under
-   `/run/media/teo/BACKUP/sakura/docs/*.html` **only** to recover *what was asked*, then re-read
-   the source at the current commit.
-2. **Inventory the original's figures before writing.** Count `<svg>` blocks and `rect` per
-   figure in the original. The new page must carry at least the same number of drawings at the
-   same or greater node count. Losing a rich original figure is the most common regression:
-   a page that reads fine but shows less than the source it replaces is not done.
-3. Create the page: `make new ARGS='--kind code-tour --slug foo --title "Foo" --project bar'`.
-   `make new` scaffolds the metadata table, the nav entry, and picks the commit from the checkout.
-4. Write the body. **The shape is yours** — `## 要約` first (convention), then whatever order
-   makes this subject clearest: prose, numbered steps, tables, cases. `make check` validates only
-   the frontmatter, the metadata table, and that cited paths exist at the cited commit; it never
-   rules on sections, citation count, or length.
-   - Metadata table (required): kind, `repo@shorthash`, date, model, status. One row, one line.
-   - Citations: the sentence carries the basename and lines, the footnote carries the path
-     and the very same lines. Prose is `` (`desiredstate.go:46-58`) `` — **always the
-     basename**, never a directory, even when the repository has several files with that
-     name: the footnote the marker points at is the disambiguator. The *first* mention of a
-     file gets a footnote marker, and the footnote repeats the lines and links the pinned
-     file:
+Without `showme-docs`, write a self-contained HTML page under `${TMPDIR:-/tmp}`, opened beside the
+conversation, and never keep a durable report there.
 
-     ```
-     [^7]: [`nfed/frr/desiredstate.go:46-58`](<permalink>/nfed/frr/desiredstate.go#L46-L58)
-     ```
+## Report conventions
 
-     A page with two `desiredstate.go` files simply has two footnotes with different paths;
-     `check` matches each citation to its own footnote and fails a footnote without lines,
-     with lines that disagree with the prose, or with a path absent from the pinned commit.
-     Root-relative prose paths and a hand-written `## Sources` section belong nowhere: the
-     footnote block is the source list. A figure caption cites the same basename (it cannot
-     hold a marker); no line-number-free file mention needs one.
-5. Draw the figures. See the figure grammar below.
-6. `make build` (runs `navtags`, `check`, `figcheck`, `--strict`). Fix every error.
-7. Look at the result in a browser: `http://localhost:8130/<kind>s/<slug>/`, light and dark,
-   desktop 1365px and mobile 390px. Measure, do not guess.
-   Switch theme by setting `document.body.dataset.mdColorScheme` to `slate` or `default`;
-   never delete the attribute — the palette variables live on it and an unset value paints
-   figure fills black.
-8. Leave `status: draft`. The reader who re-reads the page sets `accepted`.
+These hold for a throwaway page and for a published one alike.
 
-## Figure grammar
+1. **Read the source, not the old report.** The page must be re-derivable from the repository at a
+   pinned commit. To revisit an earlier report, read it only to recover *what was asked*, then read
+   the source again. Never copy its prose.
+2. **Inventory the original's figures before writing.** Count the drawings and their nodes. A new
+   page must carry at least the same information; losing a rich figure is the most common
+   regression. A page that reads fine but shows less than the source it replaces is not done.
+3. **Open with the answer.** A short summary first, then whatever order makes this subject
+   clearest: prose, numbered steps, tables, cases. Do not pad a section to look thorough.
+4. **State the provenance once, at the top.** One row: kind, `repo@<short hash>`, date, the model
+   that wrote it, and status. A reader must be able to tell whether the page is still true.
+5. **Titles are nouns.** `BGP Route Server`, `NFE インスタンス`, not "〜を解き明かす". A title is
+   found again months later without remembering the framing.
 
-The figure is the reason the page exists. **Draw as many as the explanation needs** — one per idea,
-three to six per tour is normal. A figure that only restates a sentence is the one thing to drop;
-information the original report drew must never disappear.
+### Citations
 
-Inline `<svg>` inside `<figure class="fig">`. A drawing never leaves the article column: a page
-never overrides layout for a figure, because that breaks the next restyle. A wide poster is a
-thumbnail in the column and opens at 1:1 when clicked (the site's dialog does that for every
-figure), so detail survives without reflowing the prose.
-Use `viewBox="0 0 760 H"` for a column figure and `viewBox="0 0 1200 H"` for a poster
-(`class="fig fig--wide"`). Both render at the column width; the click-through is where the
-poster is read, and a phone pans it there instead of shrinking the type.
-`templates/figures/{flow,layers,sequence,compare}.md` show the four starting shapes; hand-draw
-anything else the idea needs.
+The sentence carries the **basename and lines**; the footnote carries the **full path and the very
+same lines**.
+
+- Prose: `desiredstate.go:46-58` — always the basename, never a directory, even when the repository
+  has several files with that name. The footnote the marker points at is the disambiguator.
+- The **first** mention of a file gets a marker; the footnote repeats the lines and links the
+  pinned file: `[^7]: [nfed/frr/desiredstate.go:46-58](<permalink>#L46-L58)`.
+- Two files sharing a basename simply get two footnotes with different paths.
+- The footnote block **is** the source list. No separate `## Sources` section, no root-relative
+  path in prose.
+- A figure caption cites the same basename; it cannot hold a marker. A file mention with no line
+  numbers needs no marker.
+- Never invent a line range. If the citation is wrong, the report is wrong.
+
+## Figures
+
+The figure is usually the reason the page exists. **Draw as many as the explanation needs** — one
+per idea, three to six per tour is normal. A figure that only restates a sentence is the one thing
+to drop; information the original drew must never disappear.
 
 **Pick the form the idea asks for.** Do not force every idea into boxes and arrows:
 
@@ -89,57 +79,64 @@ anything else the idea needs.
 | ordered work, one request's journey | numbered circles down a column, values in the margin |
 | which device a frame crosses, where it is encapsulated | topology: devices, links, dashed panels for host / NFE / external |
 | two or three alternatives side by side | one panel per case, each keeping the whole chain and its own values |
-| which path is *not* taken | the taken path solid, the skipped one dashed (`node--ghost`), labelled 「通らない経路」 |
+| which path is *not* taken | the taken path solid, the skipped one dashed, labelled 「通らない経路」 |
 | nine numbers to compare | 3×3 grid, normalized per panel, same series order everywhere |
 | two series over several items | paired horizontal bars, legend, verdict in a footer band |
 | who talks to whom, in time | lifelines for two or three actors |
 | states and guards | states, transitions, guard labels |
 
-Dashed arrows mean tunnel, trunk, or control plane; solid arrows mean direct data flow. Series
-color is `--fig-c1`…`--fig-c6` (blue, mauve, green, peach, teal, pink) and keeps the same order in
-every panel and in the legend. Color carries meaning; identical grey boxes carry none.
+- Dashed arrows mean tunnel, trunk, or control plane; solid arrows mean direct data flow.
+- Color carries meaning. Keep one series order across every panel and the legend, and do not paint
+  identical grey boxes.
+- Type is set per role, not inherited by accident: roughly 15px body, 13px mono, 22px title, 12px
+  note at a 760-wide canvas. Never shrink below 13px to fit a phone.
+- Colors are theme variables, never raw hex: `fill="var(--fig-surface)"`,
+  `stroke="var(--fig-border)"`, `fill="var(--fig-c3)"`. Light and dark must both work.
+- `<title>` and `<desc>` are mandatory and say what the figure shows and where the data came from.
+- Every value comes from the code or the run (`.129`, `:50052`, `br268053`); never invent one.
+- Figures and tables divide the work: the figure shows the shape, the table the exact values.
 
-Type: set `font-size` per role on the element (`15` body, `13` mono, `22` title, `12` note).
-A 760 canvas lands near 1:1 in the article column; a 1200 poster lands at about 0.57 and is
-meant to be opened. A 760 figure on a phone keeps 640px and scrolls; never shrink type below 13
-to fit a phone.
+A drawing never widens the article column. A poster is a thumbnail in the column and opens at 1:1
+on click, so detail survives without reflowing the prose.
 
-Colors are inline theme variables, exactly as in the hand-drawn originals: `fill="var(--fig-surface)"`,
-`stroke="var(--fig-border)"`, `fill="var(--fig-c3)"`, `fill="var(--fig-muted)"`. Never a raw hex,
-never `style`, never an external asset; light and dark follow the palette.
+## Verification
 
-When you do draw a vertical chain by hand, these numbers render without clipping: box `height=46`,
-row `step=64`, edge to `bottom+9`, arrowhead apex `bottom+16`, canvas
-`top + (n-1)*64 + 46 + 44`, footer baseline `height-16`. A box label needs 6px of side padding.
-They are a shortcut, not a rule: if the idea needs a 1200×900 poster with 40 labels, draw that.
-
-`<title>` and `<desc>` are mandatory and say what the figure shows and where the data is from.
-`figcheck` hard-fails only on broken things (XML, missing viewBox/title, raw hex, a figure not
-wrapped in `figure.fig`); text near a box edge is a warning to eyeball, not a licence to cut.
-Every value comes from the code or the run (`VTEP .129`, `:50052`, `br268053`); never invent one.
-Figures and tables divide the work: the figure shows the shape, the table the exact values.
+Look at the rendered result; do not trust the source. Check light and dark, desktop (about 1365px)
+and mobile (about 390px), and measure what you claimed: column width, overflow, contrast, text that
+collides with a box edge. Fix what the measurement shows, then look again after the last edit.
 
 ## Chat answers
 
-- Keep prose outside a figure to at most four lines.
-- Do not paste a figure's content again as prose.
-- After a report is published, the chat reply is: what changed, the URL, the checks that ran.
-  Not a summary of the page.
+- Keep prose outside the visual to at most four lines.
+- Do not restate the diagram as prose.
+- After a report is published, the reply is what changed, the URL, and the checks that ran — not a
+  summary of the page.
+- Never end an SVG, HTML, or rich request with only a terminal explanation.
 
-## Vocabulary that survives time
+## Throwaway HTML
 
-- Titles are nouns: `BGP Route Server`, `NFE インスタンス`. Not "〜を解き明かす".
-  A title must be findable months later without remembering the framing.
-- Tags from `tags.txt` only, in two layers: `project:<p>` and `topic:<t>`, max 3 topics.
-- The nav is generated: `コードツアー > <repo> > <page>`. Never edit `zensical.toml` by hand.
+Self-contained: semantic HTML, inline CSS, no remote assets or dependencies. Use the workspace
+theme from `DOTFILES_CATPPUCCIN_FLAVOUR` (`latte` means a light page); never hardcode the dark
+palette. Open the page in a new pane beside the conversation:
+
+- Herdr app (`HC_TERMINAL_ID`): split with `herdr-app do pane.split`, then start
+  `terminal-browser open <file>` inside it. `terminal-browser --split` has no adapter there.
+- Herdr 0.9 TUI (`HERDR_ENV` or `HERDR_PANE_ID`): `herdr pane split --current --direction right`,
+  then run `terminal-browser open <file>` in the new pane.
+- Otherwise `terminal-browser open <file> --split right`; if unavailable, open the system browser
+  and say it is not in a pane.
+
+## Obsidian note
+
+For a quick answer, when `$HOME/brain` exists, save or update `$HOME/brain/00 Inbox/showme-<slug>.md`
+with a factual summary and a `## Sources` section. Never write the SVG or HTML artifact into
+`$HOME/brain`. A durable report is its own record; do not duplicate it.
 
 ## Never
 
-- Write an artifact into `/tmp` or `$HOME/brain`. `/tmp` is for scratch during QA only.
-- Copy an old report's prose into a new page. Re-read the source and write again.
-- Publish with `make build` failing on a real error (malformed SVG, missing `<title>`, raw hex,
-  metadata table disagreeing with frontmatter, cited path that does not exist).
-- Ship a figure that only restates a sentence in shapes. The fix is to draw the information that
-  only a picture can carry, not to delete the figure for the grid's sake.
+- Write a durable report into `/tmp`; `/tmp` is scratch during QA only.
+- Copy an old report's prose instead of re-reading the source.
+- Invent a value, a line range, or a relationship to make a diagram look complete.
+- Ship a figure that only restates a sentence in shapes. Draw what only a picture can carry.
 - Cut sections, figures, or citations to make a check pass. If a check blocks a clearer
-  explanation, the check is wrong — change it in the repo.
+  explanation, the check is wrong — change it.

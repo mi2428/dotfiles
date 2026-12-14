@@ -21,6 +21,26 @@ Follow up with the same agent when useful.
 Finish only after reviewing every result and settling or stopping outstanding jobs.
 Report verified changes, checks, and remaining risks.
 
+## Keep tracked files free of host-specific state
+
+Files written into a repository outlive this machine.
+Never mention or encode host-specific state: home-directory paths, checkout locations, external drives, hostnames, usernames, device names, or the layout of the machine an agent happens to be on.
+
+- Refer to another project by its name and by the interface it installs (a command on `PATH`, an environment variable the operator sets, a flake input), never by the path it was cloned to.
+- Add no sample value, default, comment, example, or test that reveals the author's machine: no checkout paths, mount points, usernames, or LAN addresses. Use neutral placeholders or read the value from the environment.
+- Endpoints the project must actually contact stay in one configuration location; never copy them into comments, documentation, or tests.
+- Secrets and machine-specific settings belong in untracked local files.
+
+## Match the file's existing line discipline
+
+Some files keep one sentence per line and never hard-wrap; others wrap at a fixed column.
+Read the surrounding lines before writing and copy that discipline exactly.
+
+- Never hard-wrap a block you append to a file whose lines are unwrapped; where each sentence or bullet occupies one line, yours must too.
+- Keep a bullet on one line when the file does so, however long it becomes; the file's convention, not the editor's column, decides.
+- Never reflow or re-wrap lines you did not author, even while adding next to them.
+- In a mixed file, follow the nearest block you are extending.
+
 ## Agent memory (~/brain)
 
 `~/brain` is the user's Obsidian vault and the shared long-term memory of all agents (omp, OmO, OpenCode).

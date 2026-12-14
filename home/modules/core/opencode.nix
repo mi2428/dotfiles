@@ -478,6 +478,11 @@ in
       ".codex/skills/showme" = mkLink showmeSkill;
     };
 
+    # The showme-docs skill (the durable-report extension of /showme) is a separate
+    # project that installs itself into each harness. home-manager must not own
+    # those paths: a store copy would freeze the skill, and a switch would delete
+    # a link made by that installer.
+
     # Install the shared Todo package once. Slim links to this package so it
     # never creates an incompatible duplicate OpenTUI dependency tree.
     activation = {
