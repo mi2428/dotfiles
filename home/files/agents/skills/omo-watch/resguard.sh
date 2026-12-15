@@ -58,7 +58,7 @@ clean_tmp() {
     rm -rf -- "$f" && { freed=$((freed + ${sz:-0})); log "rm $f (${sz:-0}K)"; }
   done
   log "cleanup done freed=${freed}K"
-  if [ "$freed" -ge 307200 ]; then
+  if [ "$freed" -ge 524288 ]; then
     emit "CLEAN reclaimed $((freed / 1024))M /tmp"
   fi
   # log rotation

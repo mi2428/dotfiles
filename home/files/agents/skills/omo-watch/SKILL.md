@@ -591,7 +591,7 @@ project's tree:
 | `/tmp/tmp.??????????`, `omp-sshots-*`, `omowright-*` | 1h | `fuser -s` clean |
 
 Log every removal with its size. Emit one `CLEAN reclaimed NM /tmp` line
-only when a pass frees >= 300 MB, or the notify regex gets disabled; rotate
+only when a pass frees >= 500 MB, or the notify regex gets disabled; rotate
 the guard log near 1 MB and `watch.log` near 5 MB. Start it as its own
 service:
 
