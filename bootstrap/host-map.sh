@@ -18,7 +18,7 @@ map_macos_serial_to_host() {
       printf '%s\n' 'macos'
       return 0
       ;;
-    JRG0QHGCTJ)
+    JRG0QHGCTJ|FQ166Y4GWJ)
       printf '%s\n' 'macos-work'
       return 0
       ;;
