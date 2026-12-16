@@ -210,6 +210,10 @@ The Omarchy Catppuccin theme comes from its own repository; this repo only keeps
 2. Merge `assets/herdr-app/settings.json` into `~/.config/herdr-app/settings.json` by hand; Herdr rewrites that file.
 3. Merge `assets/herdr-app/programs.json` into `~/.config/herdr-app/programs.json` by hand; it maps `omo` to the Pi icon.
 
+#### Elgato Stream Deck
+
+Launch the Stream Deck GUI and import the profile by hand; the official CLI has no profile import.
+
 ## References
 
 - https://rycee.net/posts/2017-07-02-manage-your-home-with-nix.html
