@@ -90,6 +90,9 @@ to drop; information the original drew must never disappear.
   identical grey boxes.
 - Type is set per role, not inherited by accident: roughly 15px body, 13px mono, 22px title, 12px
   note at a 760-wide canvas. Never shrink below 13px to fit a phone.
+- Size type for the rendered inline scale, not the canvas: the figure is rasterized at its root
+  width and downscaled into the column, so measure the result (0.88× turns 12px into 10.5px) and
+  re-check contrast there. Strokes thin out as the raster shrinks.
 - Colors are theme variables, never raw hex: `fill="var(--fig-surface)"`,
   `stroke="var(--fig-border)"`, `fill="var(--fig-c3)"`. Light and dark must both work.
 - `<title>` and `<desc>` are mandatory and say what the figure shows and where the data came from.
@@ -98,6 +101,19 @@ to drop; information the original drew must never disappear.
 
 A drawing never widens the article column. A poster is a thumbnail in the column and opens at 1:1
 on click, so detail survives without reflowing the prose.
+
+## Auto-graph tables
+
+Clients that chart numeric tables themselves (OMP `tui.autoGraph`) draw the figure under a
+Markdown table; the figure rules above never reach it. Check the chart that will appear before
+you publish the table:
+
+- A spread of 100× or more (1 next to 351) may go log: the small values pile onto the axis and the
+  bars stop reading as magnitudes. Check the axis; draw that comparison yourself, or write it as
+  prose or a list, when it lies.
+- The canvas is narrow and fixed, and long row labels shrink the plot. Keep labels short, and let
+  the table stay the record of the numbers, never the chart alone.
+- If the chart would mislead, drop the Markdown table: a prose list is not charted.
 
 ## Verification
 
