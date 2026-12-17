@@ -1,7 +1,6 @@
 set -gx DENO_INSTALL "$HOME/.deno"
 set -gx CARGO_HOME "$HOME/.cargo"
 set -gx GOPATH "$HOME/io/gocode"
-set -gx GOPRIVATE github.com/soracom
 
 __dotfiles_import_posix_exports "$HOME/.envs"
 

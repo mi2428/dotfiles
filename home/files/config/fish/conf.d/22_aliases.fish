@@ -52,10 +52,6 @@ function ghostty --description 'Open Ghostty, or a Catppuccin Latte instance wit
     command open -na "$ghostty_app" --args $argv
 end
 
-function update-aws-session-token
-    sesstok (op item get soracom-aws-organization-jp --otp) -s -p $argv
-end
-
 function tamausi
     figlet tamasui | cowsay -n -d
 end

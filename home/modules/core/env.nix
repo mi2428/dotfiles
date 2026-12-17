@@ -16,7 +16,6 @@ _: {
     DENO_INSTALL = "$HOME/.deno";
     EDITOR = "nvim";
     GOPATH = "$HOME/io/gocode";
-    GOPRIVATE = "github.com/soracom";
     HGENCODING = "utf-8";
     LANG = "en_US.UTF-8";
     LANGUAGE = "en_US.UTF-8";
