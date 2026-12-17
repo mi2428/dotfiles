@@ -15,12 +15,12 @@ Sync semantics
 
 Examples
 --------
-  gh-org-sync sacloud
-  gh-org-sync sacloud --filter 'source:public archived:false'
-  gh-org-sync --filter 'owner:sacloud pushed:<2026-09-06' --dry-run
-  gh-org-sync sacloud --glob 'iaas-*' --glob '*-dev'
-  gh-org-sync sacloud --older-than-months 6
-  gh-org-sync sacloud --repo-file - < repos.txt
+  gh-org-sync acme
+  gh-org-sync acme --filter 'source:public archived:false'
+  gh-org-sync --filter 'owner:acme pushed:<2026-09-06' --dry-run
+  gh-org-sync acme --glob 'iaas-*' --glob '*-dev'
+  gh-org-sync acme --older-than-months 6
+  gh-org-sync acme --repo-file - < repos.txt
 
 Supported ``--filter`` qualifiers (AND-combined, GitHub-search-like):
   owner:NAME or org:NAME            repository owner (repeatable)
@@ -624,12 +624,12 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "examples:\n"
-            "  gh-org-sync sacloud\n"
-            "  gh-org-sync sacloud --filter 'source:public archived:false'\n"
-            "  gh-org-sync --filter 'owner:sacloud pushed:<2026-09-06' --dry-run\n"
-            "  gh-org-sync sacloud --glob 'iaas-*' --glob '*-dev'\n"
-            "  gh-org-sync sacloud --older-than-months 6\n"
-            "  gh-org-sync sacloud --repo-file - < repos.txt\n"
+            "  gh-org-sync acme\n"
+            "  gh-org-sync acme --filter 'source:public archived:false'\n"
+            "  gh-org-sync --filter 'owner:acme pushed:<2026-09-06' --dry-run\n"
+            "  gh-org-sync acme --glob 'iaas-*' --glob '*-dev'\n"
+            "  gh-org-sync acme --older-than-months 6\n"
+            "  gh-org-sync acme --repo-file - < repos.txt\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

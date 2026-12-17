@@ -45,8 +45,8 @@ These hold for a throwaway page and for a published one alike.
    regression. A page that reads fine but shows less than the source it replaces is not done.
 3. **Open with the answer.** A short summary first, then whatever order makes this subject
    clearest: prose, numbered steps, tables, cases. Do not pad a section to look thorough.
-4. **State the provenance once, at the top.** One row: kind, `repo@<short hash>`, date, the model
-   that wrote it, and status. A reader must be able to tell whether the page is still true.
+4. **State the provenance once, at the top.** One row: kind, `repo@<short hash>`, date, and the
+   model that wrote it. A reader must be able to tell whether the page is still true.
 5. **Titles are nouns.** `BGP Route Server`, `NFE インスタンス`, not "〜を解き明かす". A title is
    found again months later without remembering the framing.
 
