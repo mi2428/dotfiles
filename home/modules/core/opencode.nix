@@ -344,6 +344,7 @@ let
   showmeSkill = ../../files/agents/skills/showme;
   xrefTraceSkill = ../../files/agents/skills/xref-trace;
   omoWatchSkill = ../../files/agents/skills/omo-watch;
+  terminalPaneSkill = ../../files/agents/skills/terminal-pane;
   # The seed lists the base provider; work hosts get their default substituted,
   # the same way omo.jsonc does.
   slimOpenCodePluginConfig =
@@ -471,6 +472,8 @@ in
       ".agents/skills/pr-review" = mkLink ../../files/agents/skills/pr-review;
       ".agents/skills/repo-qa" = mkLink ../../files/agents/skills/repo-qa;
       ".agents/skills/omo-watch" = mkLink omoWatchSkill;
+      ".agents/skills/terminal-pane" = mkLink terminalPaneSkill;
+      ".local/bin/pane" = mkLink ../../files/agents/skills/terminal-pane/pane.py;
       ".local/bin/hc" = mkLink ../../files/agents/skills/omo-watch/bin/hc;
       ".agents/commands/showme.md" = mkLink ../../files/config/opencode/commands/showme.md;
       ".claude/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
