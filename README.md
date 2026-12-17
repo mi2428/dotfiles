@@ -85,7 +85,7 @@ Examples
   task hm.gc
   task secrets.encrypt
   task secrets.encrypt BUNDLE=ssh
-  task secrets.encrypt BUNDLE=gnupg GPG_KEY_IDS='E8D3009C6341BDEAF038009685AB6867E2147DDA'
+  task secrets.encrypt BUNDLE=gnupg GPG_KEY_IDS='<FINGERPRINT>'
   task secrets.decrypt IMPORT_GPG=1 DECRYPT_HOME=$HOME
   task secrets.backup
   task docker.build TAG=latest

@@ -7,7 +7,7 @@
 - Read applicable repository instructions before editing. Preserve unrelated changes.
 - Never commit, push, deploy, or run destructive or privileged operations unless
   explicitly requested. Never put credentials in tracked files or reports.
-- Use only the configured Sakura model; do not silently switch providers.
+- Use only the configured provider and model; do not silently switch either.
 - Use at most two native task agents, with no delegation from a child agent.
 - Stay within the assigned scope. Use `isolated: true` for children that edit or
   execute commands; retain their patches for review rather than auto-applying them.

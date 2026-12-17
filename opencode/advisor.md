@@ -14,7 +14,7 @@ Use `/advisor` for text-only advice that should return to the main conversation.
 
 The main assistant may also invoke the same tool at consequential decisions or repeated failures. This is model-driven, not an automatic consultation every turn. Explicit slash requests instruct it to call once with the original alias/question; actual tool invocation still depends on the main model following that instruction. The plugin does not fabricate a tool result if it does not.
 
-No OpenCode source modifications, binary patches or custom builds are used. Apply through `task hm.switch HOST=macos` on this host.
+No OpenCode source modifications, binary patches or custom builds are used. Apply through `task hm.switch`, naming the host when auto-detection is not enough.
 
 ```sh
 bun test home/files/config/opencode/plugins/advisor.test.ts home/files/config/opencode/plugins/advisor.integration.test.ts

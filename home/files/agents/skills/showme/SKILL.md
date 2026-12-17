@@ -47,7 +47,7 @@ These hold for a throwaway page and for a published one alike.
    clearest: prose, numbered steps, tables, cases. Do not pad a section to look thorough.
 4. **State the provenance once, at the top.** One row: kind, `repo@<short hash>`, date, and the
    model that wrote it. A reader must be able to tell whether the page is still true.
-5. **Titles are nouns.** `BGP Route Server`, `NFE インスタンス`, not "〜を解き明かす". A title is
+5. **Titles are nouns.** `BGP Route Server`, `バッチスケジューラ`, not "〜を解き明かす". A title is
    found again months later without remembering the framing.
 
 ### Citations
@@ -55,10 +55,10 @@ These hold for a throwaway page and for a published one alike.
 The sentence carries the **basename and lines**; the footnote carries the **full path and the very
 same lines**.
 
-- Prose: `desiredstate.go:46-58` — always the basename, never a directory, even when the repository
+- Prose: `handler.go:46-58` — always the basename, never a directory, even when the repository
   has several files with that name. The footnote the marker points at is the disambiguator.
 - The **first** mention of a file gets a marker; the footnote repeats the lines and links the
-  pinned file: `[^7]: [nfed/frr/desiredstate.go:46-58](<permalink>#L46-L58)`.
+  pinned file: `[^7]: [widget/internal/handler.go:46-58](<permalink>#L46-L58)`.
 - Two files sharing a basename simply get two footnotes with different paths.
 - The footnote block **is** the source list. No separate `## Sources` section, no root-relative
   path in prose.
@@ -77,7 +77,7 @@ to drop; information the original drew must never disappear.
 | Idea | Form |
 |---|---|
 | ordered work, one request's journey | numbered circles down a column, values in the margin |
-| which device a frame crosses, where it is encapsulated | topology: devices, links, dashed panels for host / NFE / external |
+| which device a frame crosses, where it is encapsulated | topology: devices, links, dashed panels for host / appliance / external |
 | two or three alternatives side by side | one panel per case, each keeping the whole chain and its own values |
 | which path is *not* taken | the taken path solid, the skipped one dashed, labelled 「通らない経路」 |
 | nine numbers to compare | 3×3 grid, normalized per panel, same series order everywhere |

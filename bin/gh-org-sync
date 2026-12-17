@@ -18,7 +18,7 @@ Examples
   gh-org-sync acme
   gh-org-sync acme --filter 'source:public archived:false'
   gh-org-sync --filter 'owner:acme pushed:<2026-09-06' --dry-run
-  gh-org-sync acme --glob 'iaas-*' --glob '*-dev'
+  gh-org-sync acme --glob 'app-*' --glob '*-dev'
   gh-org-sync acme --older-than-months 6
   gh-org-sync acme --repo-file - < repos.txt
 
@@ -627,7 +627,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  gh-org-sync acme\n"
             "  gh-org-sync acme --filter 'source:public archived:false'\n"
             "  gh-org-sync --filter 'owner:acme pushed:<2026-09-06' --dry-run\n"
-            "  gh-org-sync acme --glob 'iaas-*' --glob '*-dev'\n"
+            "  gh-org-sync acme --glob 'app-*' --glob '*-dev'\n"
             "  gh-org-sync acme --older-than-months 6\n"
             "  gh-org-sync acme --repo-file - < repos.txt\n"
         ),
@@ -664,7 +664,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="PATTERN",
-        help="name glob, e.g. 'iaas-*' (repeatable, OR)",
+        help="name glob, e.g. 'app-*' (repeatable, OR)",
     )
     parser.add_argument(
         "--name-regex",

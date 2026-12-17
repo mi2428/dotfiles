@@ -111,7 +111,7 @@ tasks:
         printf '  %btask hm.gc%b\n' "$green" "$reset"
         printf '  %btask secrets.encrypt%b\n' "$green" "$reset"
         printf '  %btask secrets.encrypt BUNDLE=ssh%b\n' "$green" "$reset"
-        printf "  %btask secrets.encrypt BUNDLE=gnupg GPG_KEY_IDS='E8D3009C6341BDEAF038009685AB6867E2147DDA'%b\n" "$green" "$reset"
+        printf "  %btask secrets.encrypt BUNDLE=gnupg GPG_KEY_IDS='<FINGERPRINT>'%b\n" "$green" "$reset"
         printf '  %btask secrets.decrypt IMPORT_GPG=1 DECRYPT_HOME=$HOME%b\n' "$green" "$reset"
         printf '  %btask secrets.backup%b\n' "$green" "$reset"
         printf '  %btask docker.build TAG=latest%b\n' "$green" "$reset"
