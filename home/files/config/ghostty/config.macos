@@ -1,4 +1,5 @@
-# Rex owns Super+Shift+Enter for its quick terminal; see rex-provision.
+# Rex owns Super+Shift+Enter for its quick terminal; record the same chord in
+# Rex's Settings > Shortcuts.
 # Omarchy reserves the same chord for its browser launcher.
 
 # Omarchy applies terminal transparency in the compositor instead.

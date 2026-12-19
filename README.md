@@ -210,6 +210,21 @@ The Omarchy Catppuccin theme comes from its own repository; this repo only keeps
 2. Merge `assets/herdr-app/settings.json` into `~/.config/herdr-app/settings.json` by hand; Herdr rewrites that file.
 3. Merge `assets/herdr-app/programs.json` into `~/.config/herdr-app/programs.json` by hand; it maps `omo` to the Pi icon.
 
+#### Rex
+
+Rex stores its interface in the macOS user defaults domain `com.superlogical.rex`; this repo keeps a snapshot in `assets/rex/settings.json` for manual import.
+The import adds or overwrites the snapshot keys and leaves session state alone.
+
+1. Run `task fonts.install` so the Summer Ghost font exists.
+2. Import the snapshot, restart Rex, then adjust anything else from its Settings:
+
+   ```console
+   $ plutil -convert xml1 -o - assets/rex/settings.json | defaults import com.superlogical.rex -
+   ```
+
+3. Import `home/files/config/ghostty/themes/catppuccin-mocha.conf` from Settings > Theme, then select Catppuccin Mocha.
+4. Record `Shift+Cmd+Enter` for the Quick Terminal in Settings > Shortcuts.
+
 #### Elgato Stream Deck
 
 Launch the Stream Deck GUI and import the profile by hand; the official CLI has no profile import.
