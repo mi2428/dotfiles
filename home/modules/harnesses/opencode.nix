@@ -16,86 +16,66 @@ let
   );
   slimPlugin = "oh-my-opencode-slim@${pluginVersions.slim}";
 
-  openAIModels = {
-    "gpt-5.6-sol".settings.reasoningEffort = "xhigh";
-    "gpt-5.6-luna".settings.reasoningEffort = "low";
-    "gpt-6-sol".settings.reasoningEffort = "max";
-    "gpt-6-luna".settings.reasoningEffort = "low";
-  };
-  slimOpenAIModels = openAIModels // {
-    "gpt-5.6-terra".settings.reasoningEffort = "xhigh";
-  };
-  workHost = import ../../lib/sakura-work-hosts.nix { inherit hostName; };
-  defaultSakuraProvider = if workHost then "sakura-work" else "sakura";
-  gatewayUrl = import ../../lib/sakura-gateway-url.nix { inherit hostName; };
+  catalog = import ../../lib/agents-models.nix { inherit lib hostName; };
+  sideOpenAI = catalog.sideModels.openai;
+  openAIModels = lib.mapAttrs (_: spec: { settings.reasoningEffort = spec.reasoningEffort; }) (
+    lib.filterAttrs (_: spec: !(spec.slim or false)) sideOpenAI
+  );
+  slimOpenAIModels = openAIModels // lib.mapAttrs (_: spec: {
+    settings.reasoningEffort = spec.reasoningEffort;
+  }) (lib.filterAttrs (_: spec: spec.slim or false) sideOpenAI);
 
   # OpenCode variants must match the gateway's accepted reasoning_effort
   # values. DeepSeek rejects minimal and medium, so alias them to low and high.
-  sakuraEfforts = [
-    "none"
-    "minimal"
-    "low"
-    "medium"
-    "high"
-    "xhigh"
-    "max"
-  ];
-  glmVariant = id: {
-    inherit id;
-    body.reasoning_effort = id;
-  };
-  deepseekVariant = id: effort: {
-    inherit id;
-    body.reasoning_effort = effort;
-  };
-  mkSakuraModel = name: variants: {
-    inherit name variants;
+  mkSakuraModel = model: variants: {
+    name = model.shortName;
+    inherit variants;
     body.reasoning_effort = "max";
     capabilities = {
       tools = true;
-      input = [
-        "text"
-        "image"
-      ];
+      input = model.input;
       output = [ "text" ];
       temperature = false;
       reasoning.supported = true;
     };
     compatibility.reasoningField = "reasoning";
     limit = {
-      context = 1048575;
-      output = 32768;
+      context = model.contextWindow;
+      output = model.maxTokens;
     };
   };
-  mkSakuraProvider = name: baseURL: {
+  mkSakuraProvider = provider: {
     package = "@opencode/ai/providers/openai-compatible";
-    inherit name;
+    name = catalog.providers.${provider}.shortName;
     settings = {
-      inherit baseURL;
+      baseURL = catalog.providers.${provider}.baseUrl;
       timeout = false;
       headerTimeout = false;
       chunkTimeout = false;
     };
-    models = {
-      "preview/GLM-5.3-Flash" = mkSakuraModel "GLM 5.3 Flash" (map glmVariant sakuraEfforts);
-      "preview/DeepSeek-V4.1-Flash-1017" = mkSakuraModel "DeepSeek V4.1 Flash 1017" [
-        (deepseekVariant "none" "none")
-        (deepseekVariant "minimal" "low")
-        (deepseekVariant "low" "low")
-        (deepseekVariant "medium" "high")
-        (deepseekVariant "high" "high")
-        (deepseekVariant "xhigh" "xhigh")
-        (deepseekVariant "max" "max")
-      ];
-    };
+    models = lib.listToAttrs (
+      map (
+        key:
+        let
+          model = catalog.models.${key};
+        in
+        lib.nameValuePair model.id (mkSakuraModel model (
+          map (effort: {
+            id = effort;
+            body.reasoning_effort = model.opencode.variantEfforts.${effort};
+          }) model.efforts
+        ))
+      ) (
+        lib.filter (key: builtins.elem provider catalog.models.${key}.providers) (
+          builtins.attrNames catalog.models
+        )
+      )
+    );
   };
 
   mkProviders = models: {
     openai = { inherit models; };
-    sakura = mkSakuraProvider "Sakura" "https://sakura-ai-engine-gateway.tailef845a.ts.net/v1";
-  } // lib.optionalAttrs workHost {
-    sakura-work = mkSakuraProvider "Sakura Work" gatewayUrl;
-  };
+  } // lib.mapAttrs (provider: _: mkSakuraProvider provider) catalog.availableProviders;
 
   commonPermissions = [
     {
@@ -152,12 +132,13 @@ let
 
   commonOpenCodeConfig = {
     "$schema" = "https://opencode.ai/config.json";
-    model = "${defaultSakuraProvider}/preview/GLM-5.3-Flash";
+    model = catalog.ref catalog.defaultProvider "glm";
     plugins = [ ];
     update = "disable";
     share = "disabled";
     agents.title.disabled = true;
     lsp = false;
+    skills = [ "${config.home.homeDirectory}/.agents/opencode-skills" ];
     compaction = {
       auto = true;
       keep.tokens = 15000;
@@ -198,6 +179,7 @@ let
   chatConfig = commonOpenCodeConfig // {
     providers = mkProviders openAIModels;
     default_agent = "chat";
+    skills = [ ];
     permissions = commonPermissions ++ [
       {
         action = "external_directory";
@@ -230,8 +212,7 @@ let
           effect = "deny";
         }
       ];
-      skills = [ "${ponytail}/skills" ];
-      instructions = [ "${firstThingsFirstInstruction}" ];
+      skills = commonOpenCodeConfig.skills ++ [ "${ponytail}/skills" ];
     };
 
   commonCliConfig = {
@@ -282,7 +263,7 @@ let
         plugins = [ ponytailPlugin ];
       })
       // {
-        skills = [ "${ponytail}/skills" ];
+        skills = commonOpenCodeConfig.skills ++ [ "${ponytail}/skills" ];
         default_agent = "build";
         agents = commonOpenCodeConfig.agents // {
           general.permissions = [
@@ -308,19 +289,12 @@ let
         experimental = commonOpenCodeConfig.experimental // {
           subagent_depth = 2;
         };
-        instructions = [
-          "${firstThingsFirstInstruction}"
-          "${delegationInstruction}"
-        ];
       }
     );
     slimConfig = json.generate "opencode-slim.json" (
-      (mkOpenCodeConfig {
+      mkOpenCodeConfig {
         models = slimOpenAIModels;
         plugins = [ slimPlugin ];
-      })
-      // {
-        instructions = [ "${firstThingsFirstInstruction}" ];
       }
     );
     chatConfig = json.generate "opencode-chat.json" chatConfig;
@@ -334,30 +308,27 @@ let
   todoOverlayPackageRoot = ../../files/config/opencode/plugins/tui;
   todoOverlayOpenCodePackage = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/opencode/tui-plugins/todo";
   ponytailV2 = ../../files/config/opencode/plugins/ponytail-v2;
-  firstThingsFirstInstruction = ../../files/config/opencode/policies/first-things-first.md;
-  delegationInstruction = ../../files/config/opencode/policies/delegation.md;
   herdrShellEnvPlugin = ../../files/config/opencode/plugins/herdr-shell-env.js;
   sessionTitlePlugin = ../../files/config/opencode/plugins/session-title.js;
   modelDisciplinePlugin = ../../files/config/opencode/plugins/model-discipline.js;
   profileShellEnvPlugin = ../../files/config/opencode/plugins/profile-shell-env.js;
   obsidianExportPlugin = ../../files/config/opencode/plugins/obsidian-export.js;
-  obsidianExportSkill = ../../files/agents/skills/obsidian-export;
-  showmeSkill = ../../files/agents/skills/showme;
-  xrefTraceSkill = ../../files/agents/skills/xref-trace;
-  omoWatchSkill = ../../files/agents/skills/omo-watch;
-  terminalPaneSkill = ../../files/agents/skills/terminal-pane;
-  # The seed lists the base provider; work hosts get their default substituted,
-  # the same way omo.jsonc does.
-  slimOpenCodePluginConfig =
-    if workHost then
-      pkgs.writeText "oh-my-opencode-slim.jsonc" (
-        lib.replaceStrings
-          [ "sakura/" ]
-          [ "${defaultSakuraProvider}/" ]
-          (builtins.readFile ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc)
-      )
-    else
-      ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc;
+  slimOpenCodePluginConfig = pkgs.writeText "oh-my-opencode-slim.jsonc" (
+    let
+      rendered = lib.replaceStrings
+        [ "__PROVIDER__" "__GLM__" "__DEEPSEEK__" ]
+        [
+          catalog.defaultProvider
+          catalog.models.glm.id
+          catalog.models.deepseek.id
+        ]
+        (builtins.readFile ../../files/config/opencode/profiles/slim/oh-my-opencode-slim.jsonc);
+    in
+    assert lib.assertMsg
+      (!(lib.any (marker: lib.hasInfix marker rendered) [ "__PROVIDER__" "__GLM__" "__DEEPSEEK__" ]))
+      "unreplaced Slim template placeholder";
+    rendered
+  );
   ensureOpenCodeServices = ../../../scripts/ensure-opencode-services.sh;
 
   ponytail = pkgs.applyPatches {
@@ -371,17 +342,9 @@ let
     patches = [ ../../files/config/opencode/ponytail-no-comment-prefix.patch ];
   };
 
-  herdrAgentLayout = pkgs.fetchFromGitHub {
-    owner = "mi2428";
-    repo = "herdr-agent-layout";
-    rev = "8498296a84323f53b31229a3bdb3410ce1ba5cdf";
-    hash = "sha256-hSCwYyWEYlurYNn4O0v7XUE5SpuMyEca62aTg5iRBXY=";
-  };
-  herdrAgentLayoutSkill = "${herdrAgentLayout}/skills/herdr-agent-layout";
 in
 {
   xdg.configFile = {
-    "opencode/AGENTS.md" = mkLink ../../files/config/opencode/AGENTS.md;
     "opencode/commands/en.md" = mkLink ../../files/config/opencode/commands/en.md;
     "opencode/commands/obsidian.md" = mkLink ../../files/config/opencode/commands/obsidian.md;
     "opencode/commands/showme.md" = mkLink ../../files/config/opencode/commands/showme.md;
@@ -397,7 +360,6 @@ in
     "opencode-profiles/chat/opencode/themes/catppuccin-mocha-mauve.json" =
       mkLink ../../files/config/opencode/themes/catppuccin-mocha-mauve.json;
 
-    "opencode-profiles/happier/opencode/AGENTS.md" = mkLink ../../files/config/opencode/AGENTS.md;
     "opencode-profiles/happier/opencode/opencode.jsonc" = mkLink generated.happierConfig;
     "opencode-profiles/happier/opencode/cli.json" = mkLink generated.happierCli;
     "opencode-profiles/happier/opencode/themes/catppuccin-mocha-mauve.json" =
@@ -408,7 +370,6 @@ in
     };
 
     # Herdr sessions use Build/Plan and a profile-local shared service for child views.
-    "opencode-profiles/herdr/opencode/AGENTS.md" = mkLink ../../files/config/opencode/AGENTS.md;
     "opencode-profiles/herdr/opencode/commands/en.md" =
       mkLink ../../files/config/opencode/commands/en.md;
     "opencode-profiles/herdr/opencode/commands/obsidian.md" =
@@ -432,7 +393,6 @@ in
 
     # These are config-only profiles: sessions, auth, cache, and state remain
     # shared, while framework plugin registries stay isolated.
-    "opencode-profiles/slim/opencode/AGENTS.md" = mkLink ../../files/config/opencode/AGENTS.md;
     "opencode-profiles/slim/opencode/commands/en.md" =
       mkLink ../../files/config/opencode/commands/en.md;
     "opencode-profiles/slim/opencode/commands/obsidian.md" =
@@ -464,29 +424,6 @@ in
   };
 
   home = {
-    file = {
-      ".agents/skills/ascii-explain" = mkLink ../../files/agents/skills/ascii-explain;
-      ".agents/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
-      ".agents/skills/obsidian-export" = mkLink obsidianExportSkill;
-      ".agents/skills/showme" = mkLink showmeSkill;
-      ".agents/skills/xref-trace" = mkLink xrefTraceSkill;
-      ".agents/skills/pr-review" = mkLink ../../files/agents/skills/pr-review;
-      ".agents/skills/repo-qa" = mkLink ../../files/agents/skills/repo-qa;
-      ".agents/skills/omo-watch" = mkLink omoWatchSkill;
-      ".agents/skills/terminal-pane" = mkLink terminalPaneSkill;
-      ".local/bin/pane" = mkLink ../../files/agents/skills/terminal-pane/pane.py;
-      ".local/bin/hc" = mkLink ../../files/agents/skills/omo-watch/bin/hc;
-      ".agents/commands/showme.md" = mkLink ../../files/config/opencode/commands/showme.md;
-      ".claude/skills/herdr-agent-layout" = mkLink herdrAgentLayoutSkill;
-      ".claude/skills/showme" = mkLink showmeSkill;
-      ".codex/skills/showme" = mkLink showmeSkill;
-    };
-
-    # The showme-docs skill (the durable-report extension of /showme) is a separate
-    # project that installs itself into each harness. home-manager must not own
-    # those paths: a store copy would freeze the skill, and a switch would delete
-    # a link made by that installer.
-
     # Install the shared Todo package once. Slim links to this package so it
     # never creates an incompatible duplicate OpenTUI dependency tree.
     activation = {

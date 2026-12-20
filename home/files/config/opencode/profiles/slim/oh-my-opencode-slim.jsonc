@@ -23,37 +23,37 @@
     // latency-sensitive search lanes. Both run against the Sakura gateway.
     "sakura": {
       "orchestrator": {
-        "model": "sakura/preview/GLM-5.3-Flash",
+        "model": "__PROVIDER__/__GLM__",
         "variant": "max",
         "skills": ["*"],
         "mcps": []
       },
       "oracle": {
-        "model": "sakura/preview/GLM-5.3-Flash",
+        "model": "__PROVIDER__/__GLM__",
         "variant": "max",
         "skills": ["simplify"],
         "mcps": []
       },
       "designer": {
-        "model": "sakura/preview/GLM-5.3-Flash",
+        "model": "__PROVIDER__/__GLM__",
         "variant": "max",
         "skills": [],
         "mcps": []
       },
       "fixer": {
-        "model": "sakura/preview/GLM-5.3-Flash",
+        "model": "__PROVIDER__/__GLM__",
         "variant": "max",
         "skills": [],
         "mcps": []
       },
       "librarian": {
-        "model": "sakura/preview/DeepSeek-V4.1-Flash-1017",
+        "model": "__PROVIDER__/__DEEPSEEK__",
         "variant": "high",
         "skills": [],
         "mcps": []
       },
       "explorer": {
-        "model": "sakura/preview/DeepSeek-V4.1-Flash-1017",
+        "model": "__PROVIDER__/__DEEPSEEK__",
         "variant": "low",
         "skills": [],
         "mcps": []
