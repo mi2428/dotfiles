@@ -35,6 +35,8 @@ in
     ../../files/config/mise/conf.d/50-dotfiles-ai.toml;
 
   home.file.".omo/agent/AGENTS.md".source = source + /AGENTS.md;
+  home.file.".omo/agent/extensions/model-discipline.js".source =
+    source + /extensions/model-discipline.js;
   home.file.".omo/agent/themes/catppuccin-mocha.json".source =
     source + /themes/catppuccin-mocha.json;
   home.file.".omo/agent/themes/catppuccin-latte.json".source =

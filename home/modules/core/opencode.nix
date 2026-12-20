@@ -338,6 +338,7 @@ let
   delegationInstruction = ../../files/config/opencode/policies/delegation.md;
   herdrShellEnvPlugin = ../../files/config/opencode/plugins/herdr-shell-env.js;
   sessionTitlePlugin = ../../files/config/opencode/plugins/session-title.js;
+  modelDisciplinePlugin = ../../files/config/opencode/plugins/model-discipline.js;
   profileShellEnvPlugin = ../../files/config/opencode/plugins/profile-shell-env.js;
   obsidianExportPlugin = ../../files/config/opencode/plugins/obsidian-export.js;
   obsidianExportSkill = ../../files/agents/skills/obsidian-export;
@@ -509,12 +510,16 @@ in
         profiles="${config.home.homeDirectory}/.config/opencode-profiles"
         install_plugin "$default" herdr-shell-env "${herdrShellEnvPlugin}"
         install_plugin "$default" session-title "${sessionTitlePlugin}"
+        install_plugin "$default" model-discipline "${modelDisciplinePlugin}"
         install_plugin "$default" obsidian-export "${obsidianExportPlugin}"
         install_plugin "$profiles/chat/opencode" profile-shell-env "${profileShellEnvPlugin}"
         install_plugin "$profiles/chat/opencode" session-title "${sessionTitlePlugin}"
+        install_plugin "$profiles/chat/opencode" model-discipline "${modelDisciplinePlugin}"
         install_plugin "$profiles/happier/opencode" session-title "${sessionTitlePlugin}"
+        install_plugin "$profiles/happier/opencode" model-discipline "${modelDisciplinePlugin}"
         install_plugin "$profiles/herdr/opencode" profile-shell-env "${profileShellEnvPlugin}"
         install_plugin "$profiles/herdr/opencode" session-title "${sessionTitlePlugin}"
+        install_plugin "$profiles/herdr/opencode" model-discipline "${modelDisciplinePlugin}"
         install_plugin "$profiles/herdr/opencode" obsidian-export "${obsidianExportPlugin}"
         install_plugin "$profiles/herdr/opencode" herdr-shell-env "${herdrShellEnvPlugin}"
         # OC2 state belongs to the visible client, never a shared server's launch pane.
@@ -522,6 +527,7 @@ in
         install_plugin "$profiles/slim/opencode" profile-shell-env "${profileShellEnvPlugin}"
         install_plugin "$profiles/slim/opencode" herdr-shell-env "${herdrShellEnvPlugin}"
         install_plugin "$profiles/slim/opencode" session-title "${sessionTitlePlugin}"
+        install_plugin "$profiles/slim/opencode" model-discipline "${modelDisciplinePlugin}"
         install_plugin "$profiles/slim/opencode" obsidian-export "${obsidianExportPlugin}"
       '';
 

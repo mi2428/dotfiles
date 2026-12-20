@@ -24,8 +24,7 @@ in
     ".omp/agent/AGENTS.md".source = source + /AGENTS.md;
     ".omp/agent/RULES.md".source = source + /RULES.md;
     ".omp/agent/extensions/dotfiles-bold-status.ts".source = source + /extensions/dotfiles-bold-status.ts;
-    ".omp/agent/extensions/model-family-prompt.ts".source = source + /extensions/model-family-prompt.ts;
-    ".omp/agent/prompts/model-family".source = source + /prompts/model-family;
+    ".omp/agent/extensions/model-discipline.ts".source = source + /extensions/model-discipline.ts;
     ".omp/agent/sakura-default.yml".source = source + /sakura-default.yml;
     ".omp/agent/themes/catppuccin-mocha-mauve.json".source =
       source + /themes/catppuccin-mocha-mauve.json;
