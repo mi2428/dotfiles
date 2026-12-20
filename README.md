@@ -55,7 +55,6 @@ Tasks
   brew.sync          Update Homebrew, then upgrade and apply the repo-managed Brewfile
   pacman.sync        Update and install repository and AUR packages with interactive review
   fonts.install      Build, check, and install the pinned Summer Ghost font
-  ai.check           Check AI executables, OMO config, and OpenCode/Herdr profiles
   ai.upgrade         Upgrade external AI harnesses and OpenCode, then refresh the exact Slim pin
   secrets.encrypt    Encrypt ssh and/or gnupg into chezmoi source state
   secrets.decrypt    Decrypt ssh and/or gnupg into a target directory

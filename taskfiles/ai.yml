@@ -1,11 +1,6 @@
 version: '3'
 
 tasks:
-  ai.check:
-    desc: Check AI executables, OMO config, and OpenCode/Herdr profiles
-    cmds:
-      - '{{.REPO_ROOT}}/scripts/check-ai-stack.sh'
-
   ai.upgrade:
     desc: Upgrade external AI harnesses and OpenCode, then refresh the exact Slim pin; apply Home Manager separately
     cmds:
@@ -28,4 +23,4 @@ tasks:
         fi
         "$brew_bin" upgrade --cask codex claude-code
       - '{{.REPO_ROOT}}/scripts/update-ai-stack.sh ''{{default "" .SLIM_VERSION}}'''
-      - 'printf "%s\n" "AI plugin pins updated; run task hm.switch, then task ai.check."'
+      - 'printf "%s\n" "AI plugin pins updated; run task hm.switch."'
