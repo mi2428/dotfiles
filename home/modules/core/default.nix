@@ -1,11 +1,9 @@
 { ... }: {
   imports = [
     ./env.nix
-    ./discipline.nix
+    ./agents.nix
     ./files.nix
-    ./opencode.nix
-    ./omp.nix
-    ./omo.nix
+    ../harnesses
     ./happier.nix
     ./packages.nix
   ];
