@@ -195,26 +195,6 @@ let
     };
   };
 
-  happierConfig =
-    (mkOpenCodeConfig {
-      plugins = [ ponytailPlugin ];
-    })
-    // {
-      default_agent = "build";
-      agents = commonOpenCodeConfig.agents // {
-        general.disabled = true;
-        explore.disabled = true;
-      };
-      permissions = commonPermissions ++ [
-        {
-          action = "subagent";
-          resource = "*";
-          effect = "deny";
-        }
-      ];
-      skills = commonOpenCodeConfig.skills ++ [ "${ponytail}/skills" ];
-    };
-
   commonCliConfig = {
     "$schema" = "https://opencode.ai/v2/cli.json";
     theme.name = "catppuccin-mocha-mauve";
@@ -235,14 +215,6 @@ let
       thinking = "show";
       grouping = "none";
       tps = true;
-    };
-  };
-  happierCliConfig = todoCliConfig // {
-    keybinds = todoCliConfig.keybinds // {
-      "agent.cycle" = "shift+tab";
-    };
-    session = todoCliConfig.session // {
-      permissions = "autoaccept";
     };
   };
   herdrCliConfig = todoCliConfig // {
@@ -298,9 +270,7 @@ let
       }
     );
     chatConfig = json.generate "opencode-chat.json" chatConfig;
-    happierConfig = json.generate "opencode-happier.json" happierConfig;
     todoCli = json.generate "opencode-cli.json" todoCliConfig;
-    happierCli = json.generate "opencode-happier-cli.json" happierCliConfig;
     herdrCli = json.generate "opencode-herdr-cli.json" herdrCliConfig;
     chatCli = json.generate "opencode-chat-cli.json" chatCliConfig;
   };
@@ -359,15 +329,6 @@ in
     "opencode-profiles/chat/opencode/cli.json" = mkLink generated.chatCli;
     "opencode-profiles/chat/opencode/themes/catppuccin-mocha-mauve.json" =
       mkLink ../../files/config/opencode/themes/catppuccin-mocha-mauve.json;
-
-    "opencode-profiles/happier/opencode/opencode.jsonc" = mkLink generated.happierConfig;
-    "opencode-profiles/happier/opencode/cli.json" = mkLink generated.happierCli;
-    "opencode-profiles/happier/opencode/themes/catppuccin-mocha-mauve.json" =
-      mkLink ../../files/config/opencode/themes/catppuccin-mocha-mauve.json;
-    "opencode-profiles/happier/opencode/tui-plugins/todo" = {
-      force = true;
-      source = todoOverlayOpenCodePackage;
-    };
 
     # Herdr sessions use Build/Plan and a profile-local shared service for child views.
     "opencode-profiles/herdr/opencode/commands/en.md" =
@@ -452,8 +413,6 @@ in
         install_plugin "$profiles/chat/opencode" profile-shell-env "${profileShellEnvPlugin}"
         install_plugin "$profiles/chat/opencode" session-title "${sessionTitlePlugin}"
         install_plugin "$profiles/chat/opencode" model-discipline "${modelDisciplinePlugin}"
-        install_plugin "$profiles/happier/opencode" session-title "${sessionTitlePlugin}"
-        install_plugin "$profiles/happier/opencode" model-discipline "${modelDisciplinePlugin}"
         install_plugin "$profiles/herdr/opencode" profile-shell-env "${profileShellEnvPlugin}"
         install_plugin "$profiles/herdr/opencode" session-title "${sessionTitlePlugin}"
         install_plugin "$profiles/herdr/opencode" model-discipline "${modelDisciplinePlugin}"
