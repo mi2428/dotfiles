@@ -1,22 +1,3 @@
-modelRoles:
-  default: sakura/preview/DeepSeek-V4.1-Flash-1017
-  smol: sakura/preview/DeepSeek-V4.1-Flash-1017
-  slow: sakura/preview/DeepSeek-V4.1-Flash-1017
-  plan: sakura/preview/DeepSeek-V4.1-Flash-1017
-  task: sakura/preview/DeepSeek-V4.1-Flash-1017
-  tiny: sakura/preview/DeepSeek-V4.1-Flash-1017
-  vision: sakura/preview/DeepSeek-V4.1-Flash-1017
-  commit: sakura/preview/DeepSeek-V4.1-Flash-1017
-  judge: sakura/preview/DeepSeek-V4.1-Flash-1017
-  widget: sakura/preview/DeepSeek-V4.1-Flash-1017
-enabledModels:
-  - sakura/preview/GLM-5.3-Flash
-  - sakura/preview/DeepSeek-V4.1-Flash-1017
-  - sakura-work/preview/GLM-5.3-Flash
-  - sakura-work/preview/DeepSeek-V4.1-Flash-1017
-  - github-copilot/*
-modelProviderOrder:
-  - github-copilot
 retry:
   modelFallback: false
   fallbackChains:

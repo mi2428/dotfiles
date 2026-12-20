@@ -6,16 +6,17 @@ import { pathToFileURL } from "node:url";
 /**
  * Put the shared model discipline for the active model into omp's system prompt.
  *
- * Selection and path rules live in `~/.config/ai/discipline/lib.js`; this adapter
+ * Selection and path rules live in `~/.agents/lib.js`; this adapter
  * only places the text. It becomes its own system block directly after block 0 —
  * the instruction template — so it stays ahead of the `<project-context>` footer,
  * inside the static cacheable prefix, and out of reach of compaction.
  */
 
 type ModelRef = { provider?: string; providerID?: string; id: string };
-type DisciplineLib = { disciplineFor(model: ModelRef): string | undefined };
+type DisciplineLib = { disciplineFor(model: ModelRef, harness: string): string | undefined };
 
-const LIB_PATH = join(homedir(), ".config", "ai", "discipline", "lib.js");
+const AGENTS_HOME = process.env.AGENTS_HOME || join(homedir(), ".agents");
+const LIB_PATH = join(AGENTS_HOME, "lib.js");
 let lib: Promise<DisciplineLib> | undefined;
 
 export default function modelDiscipline(pi: ExtensionAPI): void {
@@ -24,7 +25,7 @@ export default function modelDiscipline(pi: ExtensionAPI): void {
     if (!model) return;
 
     const discipline = await (lib ??= import(pathToFileURL(LIB_PATH).href) as Promise<DisciplineLib>);
-    const doc = discipline.disciplineFor(model);
+    const doc = discipline.disciplineFor(model, "omp");
     if (doc === undefined) return;
 
     const base = Array.isArray(event.systemPrompt)
