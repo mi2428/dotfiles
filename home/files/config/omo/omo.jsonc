@@ -15,15 +15,15 @@
   // an official ~5-minute processing limit. models.json holds the numeric caps.
   "$schema": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/omo.schema.json",
   "models": {
-    "glm": { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-    "deepseek": { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "high" }
+    "glm": { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+    "deepseek": { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "high" }
   },
   "model_profiles": {
     "sakura": {
-      "display_name": "Sakura GLM-5.3 max",
+      "display_name": "__DISPLAY_NAME__",
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     }
   },
@@ -31,88 +31,88 @@
   "agents": {
     "explore": {
       "models": [
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "low" },
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "medium" }
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "low" },
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "medium" }
       ]
     },
     "librarian": {
       "models": [
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "high" },
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "medium" }
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "high" },
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "medium" }
       ]
     },
     "plan-consultant": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     },
     "plan-reviewer": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     }
   },
   "categories": {
     "architect": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     },
     "visual-engineering": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "high" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "high" }
       ]
     },
     "ultrabrain": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     },
     "deep-high": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     },
     "deep-low": {
       "models": [
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "high" },
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "medium" }
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "high" },
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "medium" }
       ]
     },
     "artistry": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "max" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "max" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     },
     "quick": {
       "models": [
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "low" },
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "low" }
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "low" },
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "low" }
       ]
     },
     "unspecified-low": {
       "models": [
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "high" },
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "medium" }
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "high" },
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "medium" }
       ]
     },
     "unspecified-high": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "high" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "max" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "high" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "max" }
       ]
     },
     "writing": {
       "models": [
-        { "model": "sakura/preview/GLM-5.3-Flash", "reasoning": "medium" },
-        { "model": "sakura/preview/DeepSeek-V4.1-Flash-1017", "reasoning": "high" }
+        { "model": "__PROVIDER__/__GLM__", "reasoning": "medium" },
+        { "model": "__PROVIDER__/__DEEPSEEK__", "reasoning": "high" }
       ]
     }
   },
