@@ -1,0 +1,9 @@
+{
+  "static": [
+    { "target": "omp-rules", "path": ".omp/agent/RULES.md" },
+    { "target": "omp-agents", "path": ".omp/agent/AGENTS.md" }
+  ],
+  "runtime": { "target": "runtime", "driver": "omp", "placement": "after-block-0" },
+  "skills": { "root": ".agents/skills" },
+  "config": "omp"
+}

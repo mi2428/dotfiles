@@ -1,0 +1,58 @@
+{
+  "blocks": {
+    "corpus/common/00-language.md": "f01ee9c3d813fe0dcca4e6dca82809e0f38a80c38533c9f01e15131e3acfba0a",
+    "corpus/common/10-evidence.md": "c0302182907d39adc4f17e83820bc1463742ec97e24eb22dfc695ca171c097a4",
+    "corpus/common/20-repo-hygiene.md": "c319874a50c977d25376fce8942cb54ac98a9138da414998ac9dedb09ffcdd65",
+    "corpus/common/30-line-discipline.md": "de4160a10ed7557dcd5e27523a58ea73d21762dc46779afd8010759ffbb46b14",
+    "corpus/common/40-memory.md": "ce055d051ec83f68c4e58215a65e640238f7ee464617527a810b586125d7713a",
+    "corpus/common/50-gui-qa.md": "bb8fed0681d70f641f13405704d38c337785623edbe9df20253751528d8c2fdb",
+    "corpus/common/60-engineering.md": "a06e03c8aab7120da1135a91c7c8692fc9a1b6b62ccdf96a02dfa694007b4a07",
+    "corpus/common/70-workflow.md": "eec1dcad409b1a19a60b258674b79dd0cb7f327a6eb00f800442163f127840be",
+    "corpus/harness/omo.md": "f4e0fee58cf4eca6d840b760686d839a51609d210c02d0206f435837c1618b14",
+    "corpus/harness/omp-shared.md": "5f78e61a60cc92988dd61cbdd2e699c6a4ecd8aa00bdf06123830de4f4801aa3",
+    "corpus/harness/omp.md": "139c8723ad0a9969e1522157c7a1ef19135ce51264e913ef10562ef80f33a01e",
+    "corpus/harness/opencode.md": "3eeb0ecad623d65c31ac305fdd0593e2f3c70b3c90f3a20b532b4a04ce248fb8",
+    "corpus/platform/linux.md": "1c0fca5c43bb576d916a510911ce025d66cd9dcc4de6d4f9da3d98ac7bbf7e69",
+    "corpus/titles/claude.md": "24dcc6a2259f784bf858f70cea36f6425cb4d542f554f6d62a3e14a26dcb7e8f",
+    "corpus/titles/codex.md": "33da569c7ba6b1b4af7ef16fce9ea5770eff1d5b8240c4407eeb9138caca0c02",
+    "corpus/titles/omo-agents.md": "3c6f4ecfe49271d29ff510693e2a8a64c984bacabb975915148996b801b3f349",
+    "corpus/titles/omp-agents.md": "0b85ce9fe968265915cb376ad27b034268dada18d8ced04c3d48649bd8a329b7",
+    "corpus/titles/omp-rules.md": "5e485549a0dfe0f14c4506997cc287db1e34dacd790bb46a6ca3f95bff914342",
+    "corpus/titles/opencode-agents.md": "b42cce5f99d9a160e6a83704941fa7c0c3435bebb4335bb6a6fd33f087c37e1c",
+    "models/deepseek/model.md": "2b8c48d8e7d3f3d6c4f1b0acdecae9e2007e92b641f55c92ec10a58f5e664fdb",
+    "models/glm/model.md": "ee8fc0cd6d026c160087ce859ff1aded4cecf5f11a2d7cf2b8a8ee0d713d4201"
+  },
+  "chat": "a94323c263b1cfaeaa6e70f203fa95efc0a3740b8b15d424808bd89980966970",
+  "default": {
+    "claude": "31d3604a2f0a40f998cb1394d4718ce09ed07f243286d1c12fbc7ae3bd89cd49",
+    "codex": "34c7874576410010b4682c8821d46608295a1773e2154c82a0b16e7c15e4d77d",
+    "omo-agents": "b71a166d9d0776f96e3d58ce4ed6eb325d822ce7e90ec82454304acf2e239280",
+    "omp-agents": "14b8b9d29cd2bcb9c43c9af28134fb7f0e1993ade84448c38b828bd48d644029",
+    "omp-rules": "ab7a9c46b94c1700c274463096237271dcafb4d64b6753c7656cde1ba2453844",
+    "opencode-agents": "1c7e964d0c94a785b0ef49d0fbfc8e41deab6cd3ec2738c4edf08a9ad16f9c65"
+  },
+  "linux": {
+    "claude": "d3568914bc1c7725aa0268c9908c07289dac8e8642c3d1a6b0f18683e438bfd2",
+    "codex": "3057fec823e7aa2910d52f57944a9b2473815311fd1baf5f68e38ac59949d068",
+    "omo-agents": "90d27f4834ac9dfc8a1b3dda0a227c422c012d4a843df022acb28f55d4339269",
+    "omp-agents": "14b8b9d29cd2bcb9c43c9af28134fb7f0e1993ade84448c38b828bd48d644029",
+    "omp-rules": "e8494f4a20a5fc1f2e033036c7dea95a1067c15836aec5a99e5c2ed50811d184",
+    "opencode-agents": "66b39b73a26590986ca36385454660bf9f6427cc6afe72f932d72d9800702e5a"
+  },
+  "manifests": {
+    "prompts/common.json": "ec66c02f80bd386c1398966e3c26d263bb30a4f2f06cbf4e857c0185ff5788f0",
+    "prompts/harness/omo.json": "970789e723237fe9849c9149813b122cda44bf6402107da1a93ad86571d1584e",
+    "prompts/harness/omp.json": "e9ad66b606586c9ac5b213c862186a149cbeb071510f2986564275693cd41e72",
+    "prompts/harness/opencode.json": "003dcaf07fb9c847586ce8e5c354cda67b877182bd2008224ee3074578af8e6a",
+    "prompts/model/deepseek.json": "0d68d6f40dabcef1cbea5ce59fd1a4a80b6647e9d7b5528fabb3670aa74203a0",
+    "prompts/model/glm.json": "14f091818974bbaab8238200996f082e2fc4437987959968b5a37f79ec36fdec",
+    "prompts/platform/linux.json": "ad3a5e9097152bfb01635f4b429895eaacca4b2ebaae50c42d6eb829b3de2f1e",
+    "prompts/targets/claude.json": "d1cf94f9ef7808b72e9d0a90f26437eda547dcda688f34cdb023f152a68d7e97",
+    "prompts/targets/codex.json": "f78d237544b8ee4a0b9b5c209db2629c004a9b07c246174f4e4ef282c1ac3c34",
+    "prompts/targets/omo-agents.json": "93f80d433495b6962da78458590fef94e0b325af1d735f5a0a422f0c16a4013a",
+    "prompts/targets/omp-agents.json": "b1e4d088999ffc30bdf5e49a571b726942d9b5a45dd0e9ddac09f5e9c52a965d",
+    "prompts/targets/omp-rules.json": "827bdfbffad46202ac35a6a9b4b07787c287a2a968f1c3f14727321d467039ba",
+    "prompts/targets/opencode-agents.json": "24dea7536cfca53acddf3dbac1bcfc0788564c0a4b3146e31c32c90fb0d73c49",
+    "prompts/targets/runtime.json": "ea560ed6352456114c7a453cebb773d2441c656b5b488c8e9ad2141a28e49bc3"
+  }
+}

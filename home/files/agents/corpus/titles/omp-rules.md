@@ -1,0 +1,1 @@
+# Shared rules for main and task agents

@@ -1,0 +1,6 @@
+{
+  "groups": {
+    "shared": ["corpus/harness/omp-shared.md"],
+    "main": ["corpus/harness/omp.md"]
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "title": "corpus/titles/omp-rules.md",
+  "include": ["common","platform","harness:omp/shared"]
+}

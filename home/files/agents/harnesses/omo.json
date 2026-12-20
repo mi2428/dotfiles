@@ -1,0 +1,8 @@
+{
+  "static": [
+    { "target": "omo-agents", "path": ".omo/agent/AGENTS.md" }
+  ],
+  "runtime": { "target": "runtime", "driver": "omo", "placement": "tail" },
+  "skills": { "root": ".agents/skills" },
+  "config": "omo"
+}

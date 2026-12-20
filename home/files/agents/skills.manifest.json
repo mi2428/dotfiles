@@ -1,0 +1,14 @@
+{
+  "skills": {
+    "ascii-explain": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "herdr-agent-layout": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "obsidian-export": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "omo-watch": { "harnesses": ["omp", "omo"] },
+    "pr-review": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "repo-qa": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "showme": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "terminal-pane": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
+    "xref-trace": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] }
+  },
+  "external": ["issue", "rex", "showme-docs", "terminal-browser"]
+}

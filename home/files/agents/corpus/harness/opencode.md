@@ -1,4 +1,4 @@
-# Delegation
+## OpenCode harness
 
 - Use OpenCode's native subagents when delegation is useful. Keep small or tightly coupled tasks local.
 - Use a short English description (2–4 words) for each subagent's task. Herdr assigns stable animal names to child tabs independently of task descriptions. Keep task instructions and reports in Japanese unless requested otherwise.

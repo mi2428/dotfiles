@@ -1,0 +1,23 @@
+{
+  "openai": {
+    "gpt-5.6-sol": {
+      "reasoningEffort": "xhigh"
+    },
+    "gpt-5.6-luna": {
+      "reasoningEffort": "low"
+    },
+    "gpt-6-sol": {
+      "reasoningEffort": "max"
+    },
+    "gpt-6-luna": {
+      "reasoningEffort": "low"
+    },
+    "gpt-5.6-terra": {
+      "reasoningEffort": "xhigh",
+      "slim": true
+    }
+  },
+  "github-copilot": {
+    "*": {}
+  }
+}

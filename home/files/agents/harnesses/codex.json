@@ -1,0 +1,8 @@
+{
+  "static": [
+    { "target": "codex", "path": ".codex/AGENTS.md" }
+  ],
+  "runtime": null,
+  "skills": { "root": ".codex/skills" },
+  "config": null
+}

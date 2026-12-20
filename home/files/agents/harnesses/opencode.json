@@ -1,0 +1,11 @@
+{
+  "static": [
+    { "target": "opencode-agents", "path": ".config/opencode/AGENTS.md" },
+    { "target": "opencode-agents", "path": ".config/opencode-profiles/happier/opencode/AGENTS.md" },
+    { "target": "opencode-agents", "path": ".config/opencode-profiles/herdr/opencode/AGENTS.md" },
+    { "target": "opencode-agents", "path": ".config/opencode-profiles/slim/opencode/AGENTS.md" }
+  ],
+  "runtime": { "target": "runtime", "driver": "opencode", "placement": "last-block" },
+  "skills": { "root": ".agents/opencode-skills" },
+  "config": "opencode"
+}

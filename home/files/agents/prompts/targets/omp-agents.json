@@ -1,0 +1,4 @@
+{
+  "title": "corpus/titles/omp-agents.md",
+  "include": ["harness:omp/main"]
+}

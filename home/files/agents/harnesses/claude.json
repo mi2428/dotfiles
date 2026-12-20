@@ -1,0 +1,8 @@
+{
+  "static": [
+    { "target": "claude", "path": ".claude/CLAUDE.md" }
+  ],
+  "runtime": null,
+  "skills": { "root": ".claude/skills" },
+  "config": null
+}

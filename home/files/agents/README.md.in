@@ -1,0 +1,64 @@
+# AI instruction map
+
+Generated from `home/lib/agents-*.nix` and `home/files/agents/**`; do not edit by hand.
+
+## Shared root
+
+`~/.agents` holds `corpus/`, `prompts/`, `models/`, `harnesses/`, `skills.manifest.json`, `lib.js`, `routes.json`, and this map.
+
+## Scopes
+
+| scope | harness | model | injected |
+| --- | --- | --- | --- |
+| `common` | all | all | static |
+| `platform` | all | all | static |
+| `harness` | one | all | static |
+| `model` | all | one | runtime |
+| `harness-model` | one | one | runtime |
+
+## Machine-local overlay
+
+`~/.agents/local.md` and `~/.agents/local/**` are not managed by Home Manager and are not covered by `prompts.lock.json`.
+OMP, OmO, and OpenCode append them at runtime, after the routed model prompt; a missing file is ignored.
+Use them for temporary machine-specific instructions that must not enter dotfiles.
+
+- `local/common.md` applies to every harness and model.
+- `local/harness/<id>.md` applies to one harness.
+- `local/models/<model-key>.md` applies to one routed model; for example, `local/models/glm.md`.
+- `local.md` applies everywhere and is appended last.
+
+Claude Code and Codex do not run this resolver; use their project-local instruction files for the same purpose.
+
+## Models
+
+| key | model id | providers | policy document |
+| --- | --- | --- | --- |
+<!-- MODEL_ROWS -->
+
+Provider availability follows the host routes: `sakura-work` is routed only on work hosts.
+
+## Side models
+
+These have no model document; the harness prompt is the only guidance.
+
+| provider | models |
+| --- | --- |
+<!-- SIDE_MODEL_ROWS -->
+
+## Harnesses
+
+| id | static prompt | runtime policy | skills root | config |
+| --- | --- | --- | --- | --- |
+<!-- HARNESS_ROWS -->
+
+## Skills
+
+Canonical source: `home/files/agents/skills`.
+Projection and harness visibility: `skills.manifest.json`.
+
+- External installers own `issue`, `rex`, `showme-docs`, and `terminal-browser`.
+- `omo-watch` is projected to OMP and OmO only.
+
+## Prompt lock
+
+`prompts.lock.json` pins every prompt block, every prompt manifest, and each rendered static prompt. A wording or composition change that alters the rendered output fails the build until the lock is updated deliberately.

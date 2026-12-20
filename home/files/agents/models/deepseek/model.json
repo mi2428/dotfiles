@@ -1,0 +1,38 @@
+{
+  "id": "preview/DeepSeek-V4.1-Flash-1017",
+  "name": "Sakura DeepSeek-V4.1-Flash-1017",
+  "shortName": "DeepSeek V4.1 Flash 1017",
+  "workName": "Sakura DeepSeek-V4.1-Flash-1017 (work)",
+  "providers": ["sakura", "sakura-work"],
+  "reasoning": true,
+  "input": ["text", "image"],
+  "contextWindow": 1048575,
+  "maxTokens": 32000,
+  "efforts": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+  "omp": {
+    "supportsReasoningParams": false,
+    "thinking": false
+  },
+  "omo": {
+    "thinkingLevelMap": {
+      "off": "none",
+      "minimal": null,
+      "low": "low",
+      "medium": "high",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
+    }
+  },
+  "opencode": {
+    "variantEfforts": {
+      "none": "none",
+      "minimal": "low",
+      "low": "low",
+      "medium": "high",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
+    }
+  }
+}

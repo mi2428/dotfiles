@@ -1,0 +1,4 @@
+{
+  "title": "corpus/titles/opencode-agents.md",
+  "include": ["common","platform","harness:opencode/default"]
+}

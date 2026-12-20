@@ -1,0 +1,12 @@
+{
+  "blocks": [
+    "corpus/common/00-language.md",
+    "corpus/common/10-evidence.md",
+    "corpus/common/20-repo-hygiene.md",
+    "corpus/common/30-line-discipline.md",
+    "corpus/common/40-memory.md",
+    "corpus/common/50-gui-qa.md",
+    "corpus/common/60-engineering.md",
+    "corpus/common/70-workflow.md"
+  ]
+}

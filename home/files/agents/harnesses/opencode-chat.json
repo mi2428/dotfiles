@@ -1,0 +1,6 @@
+{
+  "static": [],
+  "runtime": { "target": "runtime", "driver": "opencode", "placement": "last-block" },
+  "skills": { "root": null },
+  "config": "opencode"
+}
