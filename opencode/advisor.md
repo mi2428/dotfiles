@@ -4,7 +4,7 @@
 /advisor sol hoge fuga poyo
 ```
 
-The first word is a required alias. All remaining text is the question. `sol` is configured in `home/modules/core/opencode.nix` as `openai/gpt-6.1-sol#xhigh`. Unknown or missing aliases fail with “そのようなモデルはありません”; no model is guessed and no request is sent. A known alias without a question also fails. Add aliases under `advisorPlugin.options.aliases` in that file, then apply Home Manager.
+The first word is a required alias. All remaining text is the question. `sol` is configured in `home/modules/harnesses/opencode.nix` as `openai/gpt-6.1-sol#xhigh`. Unknown or missing aliases fail with “そのようなモデルはありません”; no model is guessed and no request is sent. A known alias without a question also fails. Add aliases under `advisorPlugin.options.aliases` in that file, then apply Home Manager.
 
 There is one slash-command registration. It submits a durable user consultation request to the current session and asks the main assistant to call the `advisor` tool with the explicit alias and original question. The tool's labelled result is persisted by OpenCode in the same conversation. The main assistant reads it and continues; the user's consultation and the advice are no longer private to a popup. No model is switched. A configured alias remains mandatory; no model selector, fuzzy matching, saved selection or default advisor is used.
 
