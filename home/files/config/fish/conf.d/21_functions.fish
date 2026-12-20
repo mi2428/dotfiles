@@ -489,40 +489,6 @@ function dot
         case s sync
             command git -C "$repo" pull
             and command git -C "$repo" push
-        case q query
-            if test (count $argv) -eq 0
-                echo 'usage: dot q <question>' >&2
-                return 2
-            end
-
-            set -l result (mktemp -t dot-q-result.XXXXXX); or return
-            set -l error_log (mktemp -t dot-q-error.XXXXXX); or begin
-                command rm -f "$result"
-                return 1
-            end
-            set -l codex_args exec --ephemeral --disable hooks --profile dot-q --sandbox read-only --cd "$repo" --output-last-message "$result" -- (string join ' ' -- $argv)
-            set -l command_status
-
-            if isatty stdout; and command -sq gum
-                command gum spin --show-error --spinner dot --spinner.foreground '#cba6f7' --title 'Thinking with Spark...' --title.foreground '#cdd6f4' -- codex $codex_args
-                set command_status $status
-            else
-                command codex $codex_args >/dev/null 2>"$error_log"
-                set command_status $status
-                test $command_status -eq 0; or command cat "$error_log" >&2
-            end
-
-            if test $command_status -eq 0
-                if test -s "$result"
-                    __dotfiles_render_ai_markdown <"$result"
-                    set command_status $status
-                else
-                    echo 'dot q: Codex returned no output' >&2
-                    set command_status 1
-                end
-            end
-            command rm -f "$result" "$error_log"
-            return $command_status
         case sw switch
             command task -d "$repo" hm.switch
         case gc
@@ -554,7 +520,6 @@ function dot
             echo ' pl, pull              alias of `git pull` command'
             echo ' ps, push              alias of `git push` command'
             echo ' s,  sync              run pull and then push'
-            echo ' q,  query [question]  ask Codex Spark about dotfiles or a quick question'
             echo ' sw, switch            run `task hm.switch` in ~/dotfiles'
             echo '     gc                run `task hm.gc` in ~/dotfiles'
             echo '     upgrade           run package upgrade'
