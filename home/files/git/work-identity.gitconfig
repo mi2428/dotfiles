@@ -1,4 +1,5 @@
 # Work identity for the internal GitHub Enterprise host.
 [user]
-  name  = t-miya
-  email = t-miya@sakura.ad.jp
+  name       = t-miya
+  email      = t-miya@sakura.ad.jp
+  signingkey = 6E9E0EE8BA1BD7CF
