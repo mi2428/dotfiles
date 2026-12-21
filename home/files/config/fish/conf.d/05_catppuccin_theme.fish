@@ -1,13 +1,16 @@
-# Prefer a flavour exported by the terminal, such as Ghostty's per-instance
-# `env` setting. Otherwise classify the terminal background with OSC 11. Keep
-# Mocha as the dark default when the terminal cannot be queried.
-if not set -q DOTFILES_CATPPUCCIN_FLAVOUR
-    set -l flavour_helper "$__fish_config_dir/lib/terminal_flavour.py"
-    if not test -f "$flavour_helper"
-        set flavour_helper (path dirname (path dirname (path resolve (status filename))))/lib/terminal_flavour.py
-    end
-    if status is-interactive; and isatty stdin; and test -f "$flavour_helper"
-        set -gx DOTFILES_CATPPUCCIN_FLAVOUR (command python3 "$flavour_helper" 2>/dev/null)
+# Ask the helper on every interactive shell, not only when the variable is
+# unset: a terminal server can outlive the theme its panes were started with.
+# The helper prefers the Herdr app's current theme, then an exported flavour
+# such as Ghostty's per-instance `env` setting, then the OSC 11 background.
+# Keep Mocha as the dark default when nothing answers.
+set -l flavour_helper "$__fish_config_dir/lib/terminal_flavour.py"
+if not test -f "$flavour_helper"
+    set flavour_helper (path dirname (path dirname (path resolve (status filename))))/lib/terminal_flavour.py
+end
+if status is-interactive; and isatty stdin; and test -f "$flavour_helper"
+    set -l detected_flavour (command python3 "$flavour_helper" 2>/dev/null)
+    if set -q detected_flavour[1]; and contains -- $detected_flavour[1] latte frappe macchiato mocha
+        set -gx DOTFILES_CATPPUCCIN_FLAVOUR $detected_flavour[1]
     end
 end
 
