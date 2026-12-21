@@ -210,13 +210,9 @@ local function collect_items(review)
 	return items
 end
 
-function M.entries()
-	if not M.state then
-		return {}
-	end
-
+local function entries_for(review)
 	local entries = {}
-	for _, item in ipairs(collect_items(M.state)) do
+	for _, item in ipairs(collect_items(review)) do
 		entries[#entries + 1] = table.concat({
 			item.display,
 			item.path,
@@ -225,6 +221,14 @@ function M.entries()
 	end
 
 	return entries
+end
+
+function M.entries()
+	if not M.state then
+		return {}
+	end
+
+	return entries_for(M.state)
 end
 
 local function parse_entry(line)
@@ -276,43 +280,76 @@ local function edit_file(review, path, vertical)
 	vim.cmd((vertical and "vsplit " or "edit ") .. vim.fn.fnameescape(absolute))
 end
 
+local function open_picker(review, split)
+	local entries = entries_for(review)
+	if #entries == 0 then
+		vim.notify("No files in the current diff", vim.log.levels.INFO)
+		return
+	end
+
+	local prompt = review.prompt or (review.pr and ("PR " .. review.pr .. " review> ") or "review> ")
+
+	require("fzf-lua").fzf_exec(entries, {
+		cwd = review.worktree,
+		headers = false,
+		prompt = prompt,
+		fzf_opts = {
+			["--ansi"] = true,
+			["--delimiter"] = entry_delimiter,
+			["--with-nth"] = "1",
+		},
+		preview = preview_command(review),
+		actions = {
+			["default"] = function(selected)
+				local entry = parse_entry(selected and selected[1])
+				if entry then
+					edit_file(review, entry.path, split == true)
+				end
+			end,
+			["ctrl-v"] = function(selected)
+				local entry = parse_entry(selected and selected[1])
+				if entry then
+					edit_file(review, entry.path, true)
+				end
+			end,
+		},
+	})
+end
+
 function M.open(split)
 	if not M.state then
 		vim.notify("Review mode is not active", vim.log.levels.WARN)
 		return
 	end
 
-	local entries = M.entries()
-	if #entries == 0 then
-		vim.notify("No files in the current review diff", vim.log.levels.INFO)
+	open_picker(M.state, split)
+end
+
+function M.open_branch(split)
+	local worktree, worktree_error = git({ "rev-parse", "--show-toplevel" }, vim.fn.getcwd())
+	if not worktree or worktree == "" then
+		vim.notify(
+			("Branch diff requires a Git worktree: %s"):format(worktree_error or "unknown error"),
+			vim.log.levels.WARN
+		)
 		return
 	end
 
-	require("fzf-lua").fzf_exec(entries, {
-		cwd = M.state.worktree,
-		headers = false,
-		prompt = M.state.pr and ("PR " .. M.state.pr .. " review> ") or "review> ",
-		fzf_opts = {
-			["--ansi"] = true,
-			["--delimiter"] = entry_delimiter,
-			["--with-nth"] = "1",
-		},
-		preview = preview_command(M.state),
-		actions = {
-			["default"] = function(selected)
-				local entry = parse_entry(selected and selected[1])
-				if entry then
-					edit_file(M.state, entry.path, split == true)
-				end
-			end,
-			["ctrl-v"] = function(selected)
-				local entry = parse_entry(selected and selected[1])
-				if entry then
-					edit_file(M.state, entry.path, true)
-				end
-			end,
-		},
-	})
+	local merge_base, merge_error = require("config.git_diff_context").branch_merge_base(0)
+	if not merge_base then
+		vim.notify(
+			("Unable to compute the branch merge-base: %s"):format(merge_error or "unknown error"),
+			vim.log.levels.WARN
+		)
+		return
+	end
+
+	open_picker({
+		worktree = worktree,
+		merge_base = merge_base,
+		range = ("%s..HEAD"):format(merge_base),
+		prompt = "branch> ",
+	}, split)
 end
 
 local function collect_explorer_statuses(cwd)

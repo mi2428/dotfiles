@@ -64,6 +64,10 @@ local function branch_merge_base(buf)
 	return merge_base
 end
 
+function M.branch_merge_base(buf)
+	return branch_merge_base(buf)
+end
+
 function M.setup()
 	if vim.env.NVIM_REVIEW_MODE == "1" then
 		context = "review"
