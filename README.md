@@ -201,6 +201,13 @@ Old iTerm2 preferences worth remembering:
 - Under `Advanced / Hotkey`, set the hotkey window animation duration to `0`.
 - Under `Advanced / Session`, keep "Allow sessions to survive logging out and back in" set to `No`.
 
+#### WeeChat
+
+Home Manager installs Catppuccin Mocha and Latte under `~/.config/weechat/themes/` without replacing WeeChat's own configuration.
+Launching `weechat` from fish applies the terminal's detected flavour (other dark flavours use Mocha); WeeChat's native `/theme apply` saves a backup before switching.
+In a running session, use `/theme apply catppuccin-latte` or `/theme apply catppuccin-mocha` to switch immediately.
+The themes use the terminal's default background and approximate Catppuccin colors with WeeChat's 256-color palette.
+
 #### Herdr app
 
 The Omarchy Catppuccin theme comes from its own repository; this repo only keeps the personal JSON in `assets/herdr-app/`.

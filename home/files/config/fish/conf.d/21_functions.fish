@@ -583,6 +583,16 @@ function man
         /usr/bin/man $argv
 end
 
+if command -sq weechat
+    function weechat --wraps weechat
+        set -l flavour mocha
+        if test "$DOTFILES_CATPPUCCIN_FLAVOUR" = latte
+            set flavour latte
+        end
+        command weechat -r "/theme apply catppuccin-$flavour" $argv
+    end
+end
+
 if command -sq btop
     function btop --wraps btop
         set -l config_root "$HOME/.config"

@@ -107,6 +107,8 @@ in
     "leaf" = mkLink ../../files/config/leaf;
     "starship" = mkLink ../../files/config/starship;
     "tuicr/config.toml" = mkLink ../../files/config/tuicr/config.toml;
+    "weechat/themes/catppuccin-mocha.theme" = mkLink ../../files/config/weechat/themes/catppuccin-mocha.theme;
+    "weechat/themes/catppuccin-latte.theme" = mkLink ../../files/config/weechat/themes/catppuccin-latte.theme;
     "yazi" = mkLink yaziConfig;
   };
 
