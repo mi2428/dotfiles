@@ -3,11 +3,11 @@
     "corpus/common/00-language.md": "f01ee9c3d813fe0dcca4e6dca82809e0f38a80c38533c9f01e15131e3acfba0a",
     "corpus/common/10-evidence.md": "c0302182907d39adc4f17e83820bc1463742ec97e24eb22dfc695ca171c097a4",
     "corpus/common/20-repo-hygiene.md": "c319874a50c977d25376fce8942cb54ac98a9138da414998ac9dedb09ffcdd65",
-    "corpus/common/30-line-discipline.md": "de4160a10ed7557dcd5e27523a58ea73d21762dc46779afd8010759ffbb46b14",
+    "corpus/common/30-line-discipline.md": "a1e33185fc79aca883ed6e5e6310e7af41d7802a5bcad18681a3afebbe4dc6f9",
     "corpus/common/40-memory.md": "ce055d051ec83f68c4e58215a65e640238f7ee464617527a810b586125d7713a",
     "corpus/common/50-gui-qa.md": "bb8fed0681d70f641f13405704d38c337785623edbe9df20253751528d8c2fdb",
-    "corpus/common/60-engineering.md": "a06e03c8aab7120da1135a91c7c8692fc9a1b6b62ccdf96a02dfa694007b4a07",
-    "corpus/common/70-workflow.md": "eec1dcad409b1a19a60b258674b79dd0cb7f327a6eb00f800442163f127840be",
+    "corpus/common/60-engineering.md": "110d7c694baffd6d2add37e5ba272bf4b4aac016bee5c3eae90a71b27ea88911",
+    "corpus/common/70-workflow.md": "24c54c38171e41a1d74d80d79dc990f332e047f430372258ae1bdf4056d62209",
     "corpus/harness/omo.md": "f4e0fee58cf4eca6d840b760686d839a51609d210c02d0206f435837c1618b14",
     "corpus/harness/omp-shared.md": "5f78e61a60cc92988dd61cbdd2e699c6a4ecd8aa00bdf06123830de4f4801aa3",
     "corpus/harness/omp.md": "139c8723ad0a9969e1522157c7a1ef19135ce51264e913ef10562ef80f33a01e",
@@ -24,20 +24,20 @@
   },
   "chat": "a94323c263b1cfaeaa6e70f203fa95efc0a3740b8b15d424808bd89980966970",
   "default": {
-    "claude": "31d3604a2f0a40f998cb1394d4718ce09ed07f243286d1c12fbc7ae3bd89cd49",
-    "codex": "34c7874576410010b4682c8821d46608295a1773e2154c82a0b16e7c15e4d77d",
-    "omo-agents": "b71a166d9d0776f96e3d58ce4ed6eb325d822ce7e90ec82454304acf2e239280",
+    "claude": "b5bd61d53480ee515cc0f2bacddd0ff0e9ec1308449a52c16d038549bdfdd88e",
+    "codex": "2796ee77449c8de421f2e1f7a2161576bdc1a5e1c8a50e438e409d59038fb690",
+    "omo-agents": "638b2e362fdac8548a3ddbadb03bb5f88b465b7e7cea86e6af5eba1f18c0afd9",
     "omp-agents": "14b8b9d29cd2bcb9c43c9af28134fb7f0e1993ade84448c38b828bd48d644029",
-    "omp-rules": "ab7a9c46b94c1700c274463096237271dcafb4d64b6753c7656cde1ba2453844",
-    "opencode-agents": "1c7e964d0c94a785b0ef49d0fbfc8e41deab6cd3ec2738c4edf08a9ad16f9c65"
+    "omp-rules": "42a8a2170df53246fb9a3e9f0a70dcaa718002935222fa82a2558913ac919da0",
+    "opencode-agents": "32dbd66327899a2d37c6e03168183aa6883516fd07627a71ff4e4206f62cb138"
   },
   "linux": {
-    "claude": "d3568914bc1c7725aa0268c9908c07289dac8e8642c3d1a6b0f18683e438bfd2",
-    "codex": "3057fec823e7aa2910d52f57944a9b2473815311fd1baf5f68e38ac59949d068",
-    "omo-agents": "90d27f4834ac9dfc8a1b3dda0a227c422c012d4a843df022acb28f55d4339269",
+    "claude": "8f9141959b8c75625ff23a9a948b70cc2737498eaf9afe823672aa39d19115c3",
+    "codex": "75e2a81a61e415d49eda845b98abc63ca95ccd179af529ee293f549e4eaae8b9",
+    "omo-agents": "abe4bf83f306a14e8bac1ca83331d3147bc3ac95707baec3d154569b8ac6f07c",
     "omp-agents": "14b8b9d29cd2bcb9c43c9af28134fb7f0e1993ade84448c38b828bd48d644029",
-    "omp-rules": "e8494f4a20a5fc1f2e033036c7dea95a1067c15836aec5a99e5c2ed50811d184",
-    "opencode-agents": "66b39b73a26590986ca36385454660bf9f6427cc6afe72f932d72d9800702e5a"
+    "omp-rules": "c74bdd676fdef0b3c384218f3ca2b49582a03dc2b37f3018822de91ad3b12287",
+    "opencode-agents": "34388b33981652771c1aec24426cdddbbaa4d775c20a8fc8816da883950ddbe2"
   },
   "manifests": {
     "prompts/common.json": "ec66c02f80bd386c1398966e3c26d263bb30a4f2f06cbf4e857c0185ff5788f0",

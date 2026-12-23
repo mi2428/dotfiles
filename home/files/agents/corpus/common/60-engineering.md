@@ -9,3 +9,4 @@ Before changing code:
 - Add degraded behavior only when it is an explicit current requirement, never as a substitute for fixing an error.
 - Do not preserve compatibility for unreleased behavior. When intentionally replacing an obsolete design, remove the old path completely.
 - Deliver the smallest necessary diff and remove every unnecessary changed line.
+- Write code comments and docstrings in plain English without emoji by default; if the existing code uses Japanese or another language, follow its established comment language and style, but never add emoji.

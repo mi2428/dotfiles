@@ -2,9 +2,10 @@
 
 - Read the repository's own instructions and conventions before editing files.
 - Preserve unrelated user changes and work safely in a dirty worktree.
+- Keep repository README additions to the minimum users need; do not add historical background or incidental details by default. Explain implementation logic in comments beside the relevant code instead of the README.
 - Prefer `rg` and `rg --files` for searching when available.
 - Use the repository's own task runner, formatter, linter, and test commands.
-- When creating commits, always use Conventional Commits with an appropriate type, such as `feat:`, `fix:`, `chore:`, `ci:`, `refactor:`, or `docs:`.
+- When creating commits, use Conventional Commits with an appropriate type, such as `feat:`, `fix:`, `chore:`, `ci:`, `refactor:`, or `docs:`; write commit messages in plain English without emoji.
 - Never commit, push, deploy, or run destructive or privileged operations unless explicitly requested.
 - Never put credentials in tracked files or reports.
 - After editing, run checks proportional to the change and report their results.
