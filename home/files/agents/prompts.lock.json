@@ -10,7 +10,7 @@
     "corpus/common/70-workflow.md": "24c54c38171e41a1d74d80d79dc990f332e047f430372258ae1bdf4056d62209",
     "corpus/harness/omo.md": "f4e0fee58cf4eca6d840b760686d839a51609d210c02d0206f435837c1618b14",
     "corpus/harness/omp-shared.md": "5f78e61a60cc92988dd61cbdd2e699c6a4ecd8aa00bdf06123830de4f4801aa3",
-    "corpus/harness/omp.md": "139c8723ad0a9969e1522157c7a1ef19135ce51264e913ef10562ef80f33a01e",
+    "corpus/harness/omp.md": "573dc2bd999c52c786063c5a5639c4fb2749ddbfd0eb9eb9faa18d7cef113072",
     "corpus/harness/opencode.md": "3eeb0ecad623d65c31ac305fdd0593e2f3c70b3c90f3a20b532b4a04ce248fb8",
     "corpus/platform/linux.md": "1c0fca5c43bb576d916a510911ce025d66cd9dcc4de6d4f9da3d98ac7bbf7e69",
     "corpus/titles/claude.md": "24dcc6a2259f784bf858f70cea36f6425cb4d542f554f6d62a3e14a26dcb7e8f",
@@ -27,7 +27,7 @@
     "claude": "b5bd61d53480ee515cc0f2bacddd0ff0e9ec1308449a52c16d038549bdfdd88e",
     "codex": "2796ee77449c8de421f2e1f7a2161576bdc1a5e1c8a50e438e409d59038fb690",
     "omo-agents": "638b2e362fdac8548a3ddbadb03bb5f88b465b7e7cea86e6af5eba1f18c0afd9",
-    "omp-agents": "14b8b9d29cd2bcb9c43c9af28134fb7f0e1993ade84448c38b828bd48d644029",
+    "omp-agents": "3da43847b9c874f43dc7137d95061c9f269df3e30794d84a91a832b1116060e3",
     "omp-rules": "42a8a2170df53246fb9a3e9f0a70dcaa718002935222fa82a2558913ac919da0",
     "opencode-agents": "32dbd66327899a2d37c6e03168183aa6883516fd07627a71ff4e4206f62cb138"
   },
@@ -35,7 +35,7 @@
     "claude": "8f9141959b8c75625ff23a9a948b70cc2737498eaf9afe823672aa39d19115c3",
     "codex": "75e2a81a61e415d49eda845b98abc63ca95ccd179af529ee293f549e4eaae8b9",
     "omo-agents": "abe4bf83f306a14e8bac1ca83331d3147bc3ac95707baec3d154569b8ac6f07c",
-    "omp-agents": "14b8b9d29cd2bcb9c43c9af28134fb7f0e1993ade84448c38b828bd48d644029",
+    "omp-agents": "3da43847b9c874f43dc7137d95061c9f269df3e30794d84a91a832b1116060e3",
     "omp-rules": "c74bdd676fdef0b3c384218f3ca2b49582a03dc2b37f3018822de91ad3b12287",
     "opencode-agents": "34388b33981652771c1aec24426cdddbbaa4d775c20a8fc8816da883950ddbe2"
   },

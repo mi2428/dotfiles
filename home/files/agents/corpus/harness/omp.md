@@ -16,6 +16,18 @@
 - Finish only after reviewing every result and settling or stopping outstanding jobs.
 - Report verified changes, checks, and remaining risks.
 
+## Computer Use (desktop automation)
+
+- Drive the desktop through element handles: `el.press`, `el.type`, `el.click`, `el.selectText`, `el.perform`.
+- Element input reaches its app in the background and never moves the user's keyboard focus, so it is the default for every GUI request.
+- Do not aim window-level input at a window that is not its app's key window: `win.press`, `win.click`, `win.raise`, and `takeover: true` are refused there.
+- Read `UserIntervened: … not its key window`, `UserIntervened: the user was using <app>`, and `InputFailed: … could not be confirmed as the exact frontmost key window` as "act on elements instead", never as "retry with a longer wait".
+- `el.setValue` is refused on Chromium text fields (`AxFailed … use el.type(text)`); replace content with `el.selectText(current)` and then `el.type(new)`.
+- `el.type` accepts Japanese without an IME; do not expect `InvalidKey`.
+- Leave the clipboard to the user; when it must be used, read it first and write it back afterwards.
+- Read state with `win.ax()` and `win.screenshot()`, which take no focus; `ax()` truncates near 800 nodes, so collapse expandable panels before reading and poll for busy text instead of sleeping.
+- Only canvas-only UIs, native menus, security prompts, Space switches, and Screen Sharing need focus: say focus will be taken for a few seconds, get a yes, and finish the job in one call.
+
 ## Inline SVG figures
 
 OMP rasterizes fenced `svg` blocks and `read <path>.svg:img` with a standalone renderer that never receives the terminal theme.
