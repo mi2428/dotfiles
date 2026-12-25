@@ -43,6 +43,8 @@ telemetry:
   otlpExportEnabled: false
 tools:
   approvalMode: write
+computer:
+  enabled: true
 task:
   maxConcurrency: 2
   maxRecursionDepth: 1
