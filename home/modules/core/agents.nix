@@ -1,4 +1,4 @@
-{ config, lib, pkgs, hostName, platformName, ... }:
+{ lib, pkgs, hostName, platformName, ... }:
 let
   mkLink = source: {
     force = true;
@@ -9,13 +9,9 @@ let
   prompts = import ../../lib/agents-prompts.nix { inherit lib platformName; };
 
   agentsDir = ../../files/agents;
-  harnessDir = agentsDir + /harnesses;
-  harnessIds = map (name: lib.removeSuffix ".json" name) (
-    lib.filter (name: lib.hasSuffix ".json" name) (builtins.attrNames (builtins.readDir harnessDir))
-  );
-  harnessRegistry = lib.genAttrs harnessIds (
-    id: builtins.fromJSON (builtins.readFile (harnessDir + "/${id}.json"))
-  );
+  harnesses = import ../../lib/agents-harnesses.nix { inherit lib; };
+  harnessIds = harnesses.ids;
+  harnessRegistry = harnesses.registry;
 
   skillsManifest = builtins.fromJSON (builtins.readFile (agentsDir + /skills.manifest.json));
   herdrAgentLayout = pkgs.fetchFromGitHub {
@@ -50,6 +46,12 @@ let
       map (harness: harness.skills.root or null) (lib.attrValues harnessRegistry)
     )
   );
+  # Harnesses that consume terminal-browser's default skill payload. Their roots
+  # come from the registry, never from a literal path.
+  terminalBrowserRoots = map (id: harnessRegistry.${id}.skills.root) [
+    "claude"
+    "omp"
+  ];
   rootHarnesses = root: lib.filter (
     id: (harnessRegistry.${id}.skills.root or null) == root
   ) harnessIds;
@@ -154,17 +156,20 @@ assert lib.all (marker: lib.hasInfix marker readmeTemplate) [
   "<!-- HARNESS_ROWS -->"
 ];
 {
-  home.activation.cleanLegacyAgents = lib.hm.dag.entryBefore [ "linkGeneration" ] ''
-    legacy_ai="${config.home.homeDirectory}/.config/ai"
-    if [ -L "$legacy_ai/discipline" ]; then
-      rm -f "$legacy_ai/discipline"
-    fi
-    if [ -d "$legacy_ai" ] && [ -z "$(ls -A "$legacy_ai" 2>/dev/null)" ]; then
-      rmdir "$legacy_ai"
-    fi
-    legacy_instructions="${config.home.homeDirectory}/.agents/instructions"
-    if [ -L "$legacy_instructions" ]; then
-      rm -f "$legacy_instructions"
+  # terminal-browser ships its agent skill inside a versioned Caskroom path, so
+  # `brew upgrade` leaves the harness links dangling until the app reinstalls
+  # itself. Resolve the payload from the CLI on every switch instead.
+  home.activation.repairTerminalBrowserSkill = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if command -v terminal-browser >/dev/null 2>&1; then
+      pkg="$(dirname "$(dirname "$(readlink -f "$(command -v terminal-browser)")")")"
+      skill="$pkg/skills/default/terminal-browser"
+      if [ -f "$skill/SKILL.md" ]; then
+        for root in ${lib.concatStringsSep " " terminalBrowserRoots}; do
+          if [ -d "$HOME/$(dirname "$root")" ]; then
+            ln -sfn "$skill" "$HOME/$root/terminal-browser"
+          fi
+        done
+      fi
     fi
   '';
 

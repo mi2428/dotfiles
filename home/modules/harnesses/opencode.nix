@@ -17,6 +17,7 @@ let
   slimPlugin = "oh-my-opencode-slim@${pluginVersions.slim}";
 
   catalog = import ../../lib/agents-models.nix { inherit lib hostName; };
+  harnesses = import ../../lib/agents-harnesses.nix { inherit lib; };
   sideOpenAI = catalog.sideModels.openai;
   openAIModels = lib.mapAttrs (_: spec: { settings.reasoningEffort = spec.reasoningEffort; }) (
     lib.filterAttrs (_: spec: !(spec.slim or false)) sideOpenAI
@@ -138,7 +139,7 @@ let
     share = "disabled";
     agents.title.disabled = true;
     lsp = false;
-    skills = [ "${config.home.homeDirectory}/.agents/opencode-skills" ];
+    skills = [ "${config.home.homeDirectory}/${harnesses.registry.opencode.skills.root}" ];
     compaction = {
       auto = true;
       keep.tokens = 15000;
