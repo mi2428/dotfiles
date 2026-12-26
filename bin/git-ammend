@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 1
+
+if ! git rev-parse --verify --quiet HEAD >/dev/null; then
+  printf 'git-ammend: nothing to amend yet\n' >&2
+  exit 1
+fi
+
+if (($# == 0)); then
+  cd "$repo_root"
+  set -- .
+fi
+
+# Stage only the given paths so --only can pick up new files, then fold those
+# worktree contents into HEAD while other staged changes stay in the index.
+git add -- "$@"
+git commit --amend --no-edit --only -- "$@"
