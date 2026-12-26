@@ -9,6 +9,5 @@
     "showme": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
     "terminal-pane": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] },
     "xref-trace": { "harnesses": ["omp", "omo", "opencode", "claude", "codex"] }
-  },
-  "external": ["issue", "rex", "showme-docs", "terminal-browser"]
+  }
 }
